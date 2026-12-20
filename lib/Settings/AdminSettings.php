@@ -24,6 +24,8 @@ class AdminSettings implements ISettings {
 			'endpoints' => [
 				'settings' => $base . '/settings',
 				'tokens' => $base . '/tokens',
+				// The bot talks to this base URL (document 02-bot-api.md).
+				'base' => $this->urlGenerator->getAbsoluteURL('/index.php/apps/' . Application::APP_ID . '/api/v1'),
 			],
 		], TemplateResponse::RENDER_AS_BLANK);
 	}

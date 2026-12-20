@@ -2,7 +2,7 @@
 #
 # Install or update the deckbot app on the server, enable it and check that it answers.
 #
-#   deploy/deploy.sh             package deckbot/, upload, install into Nextcloud, enable, check
+#   deploy/deploy.sh             package the app (repo root), upload, install into Nextcloud, enable, check
 #   deploy/deploy.sh --status    only show what the server has (nothing is uploaded)
 #   deploy/deploy.sh --disable   occ app:disable (files and tables stay)
 #   deploy/deploy.sh --remove    disable and delete the app folder (database tables stay)
@@ -130,15 +130,19 @@ if [ -z "$PHP_BIN" ]; then
 	fi
 fi
 if [ -n "$PHP_BIN" ]; then
-	find "$ROOT/$APP" -name '*.php' -print0 | xargs -0 -n 1 "$PHP_BIN" -l | grep -c "No syntax errors" | sed 's/$/ PHP files pass php -l/'
+	find "$ROOT/appinfo" "$ROOT/lib" "$ROOT/templates" -name '*.php' -print0 \
+		| xargs -0 -n 1 "$PHP_BIN" -l | grep -c "No syntax errors" | sed 's/$/ PHP files pass php -l/'
 else
 	echo "skip  (no PHP binary found; set PHP_BIN to enable this step)"
 fi
 
-echo "=== 2. Package $APP/ ==="
+echo "=== 2. Package the app folders ==="
 ARCHIVE="$DEPLOY/$APP.tar.gz"
+# The repository root is the app; the archive gets a synthetic "$APP/" top folder so that
+# install-remote.sh (--strip-components=1) keeps working unchanged.
 # owner 0 and fixed modes make the archive identical whatever the Windows workstation puts in
-tar -czf "$ARCHIVE" --owner=0 --group=0 --numeric-owner --mode='u=rwX,go=rX' -C "$ROOT" "$APP"
+tar -czf "$ARCHIVE" --owner=0 --group=0 --numeric-owner --mode='u=rwX,go=rX' \
+	--transform "s,^,$APP/," -C "$ROOT" appinfo css img js lib templates composer.json
 echo "$(tar -tzf "$ARCHIVE" | grep -c -v '/$') files, $(du -h "$ARCHIVE" | cut -f1)"
 
 echo "=== 3. Upload ==="

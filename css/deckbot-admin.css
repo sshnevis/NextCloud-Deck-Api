@@ -1,0 +1,142 @@
+#deckbot-admin .deckbot-label {
+	display: block;
+	margin-top: 12px;
+}
+
+#deckbot-admin .deckbot-input {
+	width: 100%;
+	max-width: 640px;
+}
+
+#deckbot-admin .deckbot-input--small {
+	width: 110px;
+}
+
+#deckbot-admin .deckbot-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+	margin: 8px 0;
+}
+
+#deckbot-admin .deckbot-status {
+	min-height: 1.4em;
+	color: var(--color-text-maxcontrast);
+}
+
+#deckbot-admin .deckbot-hint {
+	color: var(--color-text-maxcontrast);
+}
+
+#deckbot-admin .deckbot-warning {
+	color: var(--color-error);
+	font-weight: bold;
+}
+
+#deckbot-admin .deckbot-secret {
+	border: 1px solid var(--color-border);
+	border-radius: var(--border-radius-large);
+	padding: 12px;
+	margin: 12px 0;
+}
+
+#deckbot-admin table.grid {
+	margin: 8px 0;
+}
+
+#deckbot-admin th,
+#deckbot-admin td {
+	padding: 4px 12px 4px 0;
+	text-align: left;
+}
+
+/* Setup guide at the top of the page (added above the settings and token sections). */
+#deckbot-admin .deckbot-setup {
+	border: 1px solid var(--color-border);
+	border-radius: var(--border-radius-large);
+	padding: 12px 16px;
+	margin: 0 0 20px 0;
+	background-color: var(--color-background-hover, rgba(127, 127, 127, 0.1));
+}
+
+#deckbot-admin .deckbot-setup-steps {
+	margin: 8px 0 4px 20px;
+}
+
+#deckbot-admin .deckbot-setup-steps li {
+	margin: 6px 0;
+}
+
+#deckbot-admin code.deckbot-code {
+	display: inline-block;
+	padding: 1px 6px;
+	border-radius: var(--border-radius);
+	background-color: var(--color-background-dark, rgba(127, 127, 127, 0.25));
+	font-family: var(--font-family-mono, monospace);
+	/* long URLs must not push the list out of the section */
+	overflow-wrap: anywhere;
+}
+
+/* Webservice list at the bottom of the setup section. */
+#deckbot-admin .deckbot-setup h4 {
+	margin: 16px 0 4px 0;
+}
+
+#deckbot-admin .deckbot-endpoints {
+	margin: 4px 0 4px 20px;
+	list-style: none;
+}
+
+#deckbot-admin .deckbot-endpoints li {
+	margin: 6px 0;
+}
+
+#deckbot-admin .deckbot-endpoints .deckbot-code {
+	white-space: nowrap;
+}
+
+/* Help popup with example curl requests (opened by the "Example requests for developers" button). */
+#deckbot-admin ~ .deckbot-modal-overlay,
+.deckbot-modal-overlay {
+	position: fixed;
+	inset: 0;
+	z-index: 9998;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: rgba(0, 0, 0, 0.5);
+	padding: 24px;
+}
+
+.deckbot-modal {
+	max-width: 720px;
+	width: 100%;
+	max-height: calc(100vh - 48px);
+	overflow-y: auto;
+	background: var(--color-main-background, #fff);
+	color: var(--color-main-text, #222);
+	border-radius: var(--border-radius-large, 4px);
+	box-shadow: 0 0 30px rgba(0, 0, 0, 0.4);
+	padding: 20px 24px;
+}
+
+.deckbot-modal h3 {
+	margin-top: 0;
+}
+
+.deckbot-example {
+	margin: 12px 0;
+}
+
+.deckbot-pre {
+	margin: 4px 0 0 0;
+	padding: 10px 12px;
+	border-radius: var(--border-radius, 3px);
+	background-color: var(--color-background-dark, rgba(127, 127, 127, 0.25));
+	font-family: var(--font-family-mono, monospace);
+	font-size: 12px;
+	line-height: 1.5;
+	overflow-x: auto;
+	white-space: pre;
+}

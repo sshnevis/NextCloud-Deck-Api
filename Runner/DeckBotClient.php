@@ -1,6 +1,6 @@
 <?php
 /**
- * Minimal HTTP client for the deckbot API (contract: docs/DeckBotModule/02-bot-api.md).
+ * Minimal HTTP client for the deckbot API (contract: docs/02-bot-api.md).
  * The Runner uses it, and the Bale bot can use it unchanged. Every call is recorded in $traffic
  * with the bot token masked, so the page can show the raw exchange.
  */

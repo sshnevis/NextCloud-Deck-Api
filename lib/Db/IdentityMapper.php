@@ -32,6 +32,18 @@ class IdentityMapper extends QBMapper {
 	}
 
 	/**
+	 * All entries an administrator manages for one Nextcloud account (reverse direction of find()).
+	 * @return Identity[]
+	 */
+	public function findAllByUid(string $uid): array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')
+			->from(self::TABLE)
+			->where($qb->expr()->eq('uid', $qb->createNamedParameter($uid, IQueryBuilder::PARAM_STR)));
+		return $this->findEntities($qb);
+	}
+
+	/**
 	 * User ids whose profile property has exactly this value.
 	 * Reads Nextcloud's table `accounts_data` directly so that duplicate values are visible.
 	 *

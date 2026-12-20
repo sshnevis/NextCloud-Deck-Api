@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  php:
+    name: PHP syntax and metadata
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: PHP syntax (php -l on every app file)
+        run: find appinfo lib templates -name '*.php' -print0 | xargs -0 -n 1 php -l
+
+      - name: info.xml against the Nextcloud appstore schema
+        run: |
+          set -e
+          curl -fsSL "https://raw.githubusercontent.com/nextcloud/server/stable32/resources/dev/appstore-schema/info.xsd" -o /tmp/info.xsd
+          php -r '
+            $xml = new DOMDocument();
+            $xml->load("appinfo/info.xml") or exit(1);
+            exit($xml->schemaValidate("/tmp/info.xsd") ? 0 : 1);
+          '
+
+      - name: composer.json is valid and complete
+        run: |
+          php -r '
+            $c = json_decode(file_get_contents("composer.json"), true);
+            if (!is_array($c)) { fwrite(STDERR, "composer.json is not valid JSON\n"); exit(1); }
+            foreach (["name", "description", "license", "autoload"] as $key) {
+              if (!isset($c[$key])) { fwrite(STDERR, "composer.json: missing \"$key\"\n"); exit(1); }
+            }
+            echo "composer.json ok\n";
+          '
+
+      # The app is source-verified against NC 30-33 and Deck 1.14-1.17 (docs/research/).
+      # CI re-checks that every OCP\... and OCA\Deck\... class lib/ imports really exists in
+      # the Nextcloud server and the Deck app of the tested release pair. OCA\Deckbot\... is
+      # the app itself and always resolves.
+      - name: Imported classes exist in Nextcloud 32 + Deck 1.16
+        run: |
+          set -e
+          curl -fsSL "https://download.nextcloud.com/server/releases/nextcloud-32.0.4.zip" -o /tmp/nc.zip
+          unzip -q /tmp/nc.zip -d /tmp
+          curl -fsSL "https://github.com/nextcloud/deck/releases/download/v1.16.3/deck-1.16.3.tar.gz" -o /tmp/deck.tar.gz
+          tar -xzf /tmp/deck.tar.gz -C /tmp
+          php ci/check-imports.php /tmp/nextcloud /tmp/deck lib
+
+  js:
+    name: JavaScript
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Syntax check
+        run: find js -name '*.js' -print0 | xargs -0 -n 1 node --check
+
+  shellcheck:
+    name: Shell scripts (informational)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: shellcheck on the deploy scripts
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck >/dev/null
+          # deploy/ scripts are developer tooling; findings here do not block a release.
+          shellcheck deploy/*.sh || echo "note: shellcheck findings in deploy/ scripts (non-blocking)"

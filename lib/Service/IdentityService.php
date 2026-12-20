@@ -6,6 +6,7 @@ namespace OCA\Deckbot\Service;
 use OCA\Deckbot\Db\Identity;
 use OCA\Deckbot\Db\IdentityMapper;
 use OCA\Deckbot\Exceptions\BotApiException;
+use OCP\Accounts\IAccountManager;
 use OCP\IUser;
 use OCP\IUserManager;
 use Psr\Log\LoggerInterface;
@@ -22,6 +23,7 @@ class IdentityService {
 
 	public function __construct(
 		private IdentityMapper $identityMapper,
+		private IAccountManager $accountManager,
 		private IUserManager $userManager,
 		private LoggerInterface $logger,
 	) {
@@ -85,5 +87,40 @@ class IdentityService {
 			throw new BotApiException('user_unavailable', 'The linked account does not exist or is disabled.', 403);
 		}
 		return ['user' => $user, 'source' => $source, 'status' => $status];
+	}
+
+	/**
+	 * The reverse direction of resolveUser(): the messenger id of a Nextcloud account, for
+	 * notifications the server sends on its own (card assigned). No exception: a person who
+	 * never linked an id, or whose link is disabled, simply gets no notification.
+	 * @return string|null 2-15 digit Bale user id, or null when the account has no usable link
+	 */
+	public function findExternalId(string $uid): ?string {
+		// 1. An administrator-managed entry wins, like in resolveUser().
+		foreach ($this->identityMapper->findAllByUid($uid) as $identity) {
+			if ($identity->getStatus() === Identity::STATUS_ACTIVE && $identity->getProvider() === self::PROVIDER_BALE) {
+				return $identity->getExternalId();
+			}
+			if ($identity->getStatus() !== Identity::STATUS_ACTIVE) {
+				return null; // pending or disabled: the administrator's decision overrules the profile field
+			}
+		}
+
+		// 2. Fall back to the profile field. IAccountManager has no getUserValue() on NC 32;
+		// the account object gives the property (getAccount needs the IUser).
+		$user = $this->userManager->get($uid);
+		if ($user === null || !$user->isEnabled()) {
+			return null;
+		}
+		try {
+			$property = $this->accountManager->getAccount($user)->getProperty(IAccountManager::PROPERTY_TWITTER);
+		} catch (\Throwable $e) {
+			return null; // the property does not exist on this account
+		}
+		$value = trim(ltrim((string)$property->getValue(), '@'));
+		if ($value === '' || !ctype_digit($value) || strlen($value) < self::MIN_ID_LENGTH || strlen($value) > self::MAX_ID_LENGTH) {
+			return null;
+		}
+		return $value;
 	}
 }

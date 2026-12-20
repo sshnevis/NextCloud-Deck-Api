@@ -1,6 +1,6 @@
 <?php
 /**
- * Runner — local bot test page (docs/DeckBotModule/07-deployment-and-testing.md, section 6).
+ * Runner — local bot test page (docs/07-deployment-and-testing.md, section 6).
  *
  * Behaves like an opened Bale chat with the future bot, but calls the REAL deckbot API of the
  * Nextcloud server in Runner/config.php. Nothing is sent to tapi.bale.ai. The conversation logic

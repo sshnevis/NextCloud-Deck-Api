@@ -1,0 +1,19 @@
+{
+    "name": "sshnevis/deckbot",
+    "description": "Token-protected JSON API on top of the Nextcloud Deck app, so a Bale or Telegram bot can list a person's cards and report them as done or not done",
+    "type": "project",
+    "license": "AGPL-3.0-or-later",
+    "authors": [
+        {
+            "name": "Sina Shiri"
+        }
+    ],
+    "require": {
+        "php": ">=8.1"
+    },
+    "autoload": {
+        "psr-4": {
+            "OCA\\Deckbot\\": "lib/"
+        }
+    }
+}

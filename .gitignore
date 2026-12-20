@@ -4,7 +4,7 @@ docs/NextCloudModuleSamples/
 
 # Third-party source excerpts and file trees used only to verify facts for the docs (Nextcloud AGPL code).
 # research/README.md itself stays in the repository.
-docs/DeckBotModule/research/*/
+docs/research/*/
 
 # Chat simulator of an earlier bot (another project). It is only a pattern for the Runner and it
 # contains real Bale user ids of named people, so it stays out of this public repository.
