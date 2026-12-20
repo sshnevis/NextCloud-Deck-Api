@@ -4,6 +4,8 @@
 >
 > **Decisions of the owner (2026-12-20):** the bot runs on **another machine** than Nextcloud; it receives updates by **webhook** (long polling is documented as the development and fallback mode); the texts are **Persian**, proposed here for the owner to correct; **"Not done" asks for a note first**; the **card list is refreshed after done / not done / reopen**.
 >
+> **Update, seventh session (2026-12-21):** the note prompt is in the Runner now — `BotLogic::askNote()` (the reply carries `noteFor` = card id) and `BotLogic::answerNote(, )` (cancel / skip / note). The logic of `finishNote()` below lives in `answerNote()`; the Handler only keeps the pending state.
+>
 > Every PHP block below is the content of a named file (`<!-- file: … -->` above the block). The blocks are complete files except the one marked *delta*, which holds the methods that change inside `Runner/BotLogic.php`.
 
 ## 1. What the bot is

@@ -15,7 +15,7 @@ $a = $argv[2] ?? '506';
 $archived = $argv[3] ?? '510';
 $foreign = $argv[4] ?? '1';
 
-// [label, kind, value, switches + note]
+// [label, kind, value, switches + note / card]
 $steps = [
 	['ping', 'text', 'ping', []],
 	['me', 'text', 'me', []],
@@ -25,8 +25,13 @@ $steps = [
 	['done again', 'callback', "d$a", []],
 	['reopen', 'callback', "r$a", []],
 	['reopen again', 'callback', "r$a", []],
-	['not done with a note', 'callback', "n$a", ['note' => 'Runner walk: waiting for the finance department.']],
+	['not done -> note prompt', 'callback', "n$a", []],
+	['note prompt: the reason', 'note', 'Runner walk: waiting for the finance department.', ['card' => (int)$a]],
 	['card A after not done', 'callback', "v$a", []],
+	['not done -> note prompt', 'callback', "n$a", []],
+	['note prompt: cancel', 'note', 'cancel', ['card' => (int)$a]],
+	['not done -> note prompt', 'callback', "n$a", []],
+	['note prompt: skip', 'note', 'skip', ['card' => (int)$a]],
 	['done list', 'text', 'done list', []],
 	['archived card: done', 'callback', "d$archived", []],
 	['foreign card', 'callback', "v$foreign", []],
@@ -41,7 +46,7 @@ $steps = [
 ];
 
 foreach ($steps as $i => [$label, $kind, $value, $extra]) {
-	$body = array_merge(['kind' => $kind, 'value' => $value, 'note' => '', 'token' => 'ok', 'bale' => 'ok', 'cookies' => 'off'], $extra);
+	$body = array_merge(['kind' => $kind, 'value' => $value, 'token' => 'ok', 'bale' => 'ok', 'cookies' => 'off'], $extra);
 	$ch = curl_init($url);
 	curl_setopt_array($ch, [
 		CURLOPT_POST => true,

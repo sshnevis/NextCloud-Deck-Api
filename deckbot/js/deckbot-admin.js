@@ -76,15 +76,16 @@
 	let clearDoneInput;
 
 	function renderSettings() {
+		// Keys of SettingsService::DEFAULTS: the API answers with the stored keys, not with the names of the PUT body.
 		const s = state.settings;
-		commentInput = el('textarea', { id: 'deckbot-comment', class: 'deckbot-input', rows: '3', value: s.notDoneCommentTemplate });
-		labelTitleInput = el('input', { id: 'deckbot-label-title', class: 'deckbot-input', type: 'text', value: s.notDoneLabelTitle, placeholder: 'empty = no label' });
-		labelColorInput = el('input', { id: 'deckbot-label-color', type: 'color', value: '#' + (s.notDoneLabelColor || 'CC0000') });
-		clearDoneInput = el('input', { id: 'deckbot-clear-done', type: 'checkbox', checked: s.notDoneClearDone === '1' });
+		commentInput = el('textarea', { id: 'deckbot-comment', class: 'deckbot-input', rows: '3', value: s.not_done_comment_template });
+		labelTitleInput = el('input', { id: 'deckbot-label-title', class: 'deckbot-input', type: 'text', value: s.not_done_label_title, placeholder: 'empty = no label' });
+		labelColorInput = el('input', { id: 'deckbot-label-color', type: 'color', value: '#' + (s.not_done_label_color || 'CC0000') });
+		clearDoneInput = el('input', { id: 'deckbot-clear-done', type: 'checkbox', checked: s.not_done_clear_done === '1' });
 
 		settingsBox.replaceChildren(
 			el('h3', { text: '"Not done" reports' }),
-			el('label', { for: 'deckbot-comment', class: 'deckbot-label', text: 'Comment added to the card. Placeholders: {user}, {uid}, {provider}, {datetime}' }),
+			el('label', { for: 'deckbot-comment', class: 'deckbot-label', text: 'Comment added to the card. Placeholders: {user}, {uid}, {provider}, {datetime}, {note} (the text the person sends; left out of the template = the note is added below the comment)' }),
 			commentInput,
 			el('label', { for: 'deckbot-label-title', class: 'deckbot-label', text: 'Label to attach to the card (empty switches the label off)' }),
 			labelTitleInput,

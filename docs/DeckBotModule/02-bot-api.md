@@ -89,7 +89,7 @@ Checks connectivity and the bot token. Does not need a Bale ID.
 {
   "status": "ok",
   "app": "deckbot",
-  "appVersion": "0.1.0",
+  "appVersion": "0.1.1",
   "nextcloudVersion": "32.0.3",
   "deckVersion": "1.16.9",
   "deckEnabled": true,
@@ -217,7 +217,7 @@ Records that the person reports the task as **not done**. Optional body:
 | Step | Condition | Effect |
 | --- | --- | --- |
 | 1. Clear done | card was done **and** setting "also clear done" is on **and** the person can edit | Done timestamp is removed (card becomes `open`) |
-| 2. Comment | always | A comment is added to the card in the person's name. Text comes from the admin setting (default: `❌ Reported as **not done** via {provider} by {user} on {datetime} UTC.`), followed by the `note` if given. |
+| 2. Comment | always | A comment is added to the card in the person's name. Text comes from the admin setting (default: `❌ Reported as **not done** via {provider} by {user} on {datetime} UTC.`), The note (the text the person sends) goes where the template has `{note}`; a template without `{note}` is followed by the note, separated by an empty line. |
 | 3. Label | a label title is configured **and** the person can edit | The label (e.g. `Not done`) is attached to the card. It is created on the board automatically if the person has manage rights there; otherwise the step is skipped. |
 
 `note` is optional, limited to 1000 characters, control characters removed.

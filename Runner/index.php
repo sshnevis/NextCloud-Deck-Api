@@ -36,7 +36,10 @@ const INVALID_BALE_ID = 'abc12';
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 	header('Content-Type: application/json; charset=utf-8');
 	$in = json_decode((string)file_get_contents('php://input'), true);
-	if (!is_array($in) || !in_array($in['kind'] ?? '', ['text', 'callback'], true) || !is_string($in['value'] ?? null)) {
+	// kind "note": the text answers the note prompt that is pending for card "card" (askNote).
+	$kind = is_array($in) ? ($in['kind'] ?? '') : '';
+	if (!is_array($in) || !is_string($in['value'] ?? null) || !in_array($kind, ['text', 'callback', 'note'], true)
+		|| ($kind === 'note' && (!is_int($in['card'] ?? null) || $in['card'] < 1))) {
 		http_response_code(400);
 		echo json_encode(['message' => 'bad request']);
 		exit;
@@ -70,9 +73,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 
 	$client = new DeckBotClient(NEXTCLOUD_BASE_URL, $token, $bale, $jar, $cookies);
 	$bot = new BotLogic($client);
-	$reply = $in['kind'] === 'text'
-		? $bot->handleText($in['value'])
-		: $bot->handleCallback($in['value'], is_string($in['note'] ?? null) ? $in['note'] : null);
+	$reply = match ($in['kind']) {
+		// "a note is pending" lives in the page; the bot keeps it in its own state store
+		'note' => $bot->answerNote($in['card'], $in['value']),
+		'text' => $bot->handleText($in['value']),
+		// "note" in the body = a programmatic not-done (smoke walk); a click on n<id> comes without it
+		default => $bot->handleCallback($in['value'], is_string($in['note'] ?? null) && $in['note'] !== '' ? $in['note'] : null),
+	};
 
 	echo json_encode(['reply' => $reply, 'traffic' => $client->traffic], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 	exit;
@@ -142,9 +149,6 @@ $baleHint = str_repeat('•', max(0, strlen(TEST_BALE_ID) - 3)) . substr(TEST_BA
 				<button id="send">Send</button>
 			</div>
 			<div class="row">
-				<input type="text" id="note" placeholder="Note for the next “Not done” (optional)">
-			</div>
-			<div class="row">
 				<input type="text" id="cardId" placeholder="Card id (e.g. a card of another user, or 999999999)">
 				<button class="alt" id="openCard">Open card id</button>
 			</div>
@@ -174,7 +178,15 @@ $baleHint = str_repeat('•', max(0, strlen(TEST_BALE_ID) - 3)) . substr(TEST_BA
 	'use strict';
 	var chat = document.getElementById('chat');
 	var trafficBox = document.getElementById('traffic');
+	var textInput = document.getElementById('text');
 	var busy = false;
+	var pendingNote = null;   // card id a note is pending for, or null
+
+	function setNoteHint() {
+		textInput.placeholder = pendingNote === null
+			? 'Type a message, e.g. /tasks'
+			: 'Your note for “Not done” (or: skip / cancel)';
+	}
 
 	function el(tag, cls, text) {
 		var e = document.createElement(tag);
@@ -215,8 +227,11 @@ $baleHint = str_repeat('•', max(0, strlen(TEST_BALE_ID) - 3)) . substr(TEST_BA
 						var btn = el('button', '', b.text);
 						btn.appendChild(el('span', 'cb', b.callback_data));
 						btn.addEventListener('click', function () {
-							// like the real bot: a pressed keyboard cannot be pressed twice (not-done is not idempotent)
-							kb.querySelectorAll('button').forEach(function (x) { x.disabled = true; });
+				// like the real bot: a pressed keyboard cannot be pressed twice (the note prompt replaces it)
+				kb.querySelectorAll('button').forEach(function (x) { x.disabled = true; });
+				if (pendingNote !== null && b.callback_data !== 'v' + pendingNote) {
+					addBot({ text: '(the pending note prompt was forgotten)', keyboard: [] });
+				}
 							send('callback', b.callback_data, '[' + b.text + ']  ' + b.callback_data);
 						});
 						r.appendChild(btn);
@@ -258,19 +273,19 @@ $baleHint = str_repeat('•', max(0, strlen(TEST_BALE_ID) - 3)) . substr(TEST_BA
 		addUser(shown || value);
 		var body = {
 			kind: kind, value: value,
-			note: document.getElementById('note').value,
 			token: document.getElementById('swToken').value,
 			bale: document.getElementById('swBale').value,
 			cookies: document.getElementById('swCookies').value
 		};
+		if (kind === 'note') { body.card = pendingNote; }
 		fetch(location.pathname, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 			.then(function (r) { return r.json(); })
 			.then(function (data) {
 				addBot(data.reply);
 				addTraffic(data.traffic || []);
-				if (kind === 'callback' && value.charAt(0) === 'n' && !data.reply.error) {
-					document.getElementById('note').value = '';
-				}
+				// the prompt is consumed before it is answered; any other screen forgets it (like the bot)
+				pendingNote = data.reply.noteFor || null;
+				setNoteHint();
 			})
 			.catch(function (e) { addBot({ text: 'Runner error: ' + e, keyboard: [], error: 'runner' }); })
 			.then(function () { busy = false; });
@@ -280,10 +295,13 @@ $baleHint = str_repeat('•', max(0, strlen(TEST_BALE_ID) - 3)) . substr(TEST_BA
 		b.addEventListener('click', function () { send('text', b.getAttribute('data-text')); });
 	});
 	document.getElementById('send').addEventListener('click', function () {
-		var t = document.getElementById('text');
-		if (t.value.trim() !== '') { send('text', t.value.trim()); t.value = ''; }
+		if (textInput.value.trim() === '') { return; }
+		var note = pendingNote;
+		var text = textInput.value.trim();
+		textInput.value = '';
+		send(note === null ? 'text' : 'note', text);
 	});
-	document.getElementById('text').addEventListener('keydown', function (e) {
+	textInput.addEventListener('keydown', function (e) {
 		if (e.key === 'Enter') { document.getElementById('send').click(); }
 	});
 	document.getElementById('openCard').addEventListener('click', function () {
@@ -293,6 +311,8 @@ $baleHint = str_repeat('•', max(0, strlen(TEST_BALE_ID) - 3)) . substr(TEST_BA
 	document.getElementById('clear').addEventListener('click', function () {
 		chat.textContent = '';
 		trafficBox.textContent = '';
+		pendingNote = null;
+		setNoteHint();
 		addBot({ text: 'New chat. Press * my tasks * to start.', keyboard: [] });
 	});
 	addBot({ text: 'New chat. Press * my tasks * to start.', keyboard: [] });

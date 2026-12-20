@@ -189,13 +189,13 @@ Things to know when reading Deck's activity stream: comment entries carry the au
 | `Runner/DeckBotClient.php` | the API client (curl, or PHP HTTPS streams when the web server's PHP cannot load curl); records every call with the token masked |
 | `Runner/data_test/` | only the cookie jar of the row-23 switch; git-ignored, web access denied by an `.htaccess` |
 
-`callback_data` used by `BotLogic.php`: `v<id>` view card, `d<id>` done, `n<id>` not done (sends the note field when filled), `r<id>` reopen, `list` open cards, `po<offset>` / `pd<offset>` next page of open / done cards (8 per page). Every error reply ends with `(error.code)`.
+`callback_data` used by `BotLogic.php`: `v<id>` view card, `d<id>` done, `n<id>` not done (**asks for the reason first**: the prompt replaces the keyboard; the next typed text is the note, `skip` reports without one, `cancel` goes back to the card â like document 08, section 8), `r<id>` reopen, `list` open cards, `po<offset>` / `pd<offset>` next page of open / done cards (8 per page). Every error reply ends with `(error.code)`.
 
 Behaviour:
 
 1. A text box and the buttons **my tasks**, **done list**, **me**, **ping** call the API with cURL (`Authorization: Bearer …`, `X-Bale-User-Id: TEST_BALE_ID`, `Accept: application/json`; no cookie jar).
 2. The answer is rendered as a chat bubble with **inline buttons**, using the same `callback_data` strings as the future bot: card buttons `v<id>`, then `Done` `d<id>` / `Not done` `n<id>` / `Back` `list`.
-3. The card view shows title, board / list, due state, description (Markdown escaped, truncated to 4096 UTF-16 units) and comments; the two buttons call `POST …/done` and `POST …/not-done` (optional note field).
+3. The card view shows title, board / list, due state, description (Markdown escaped, truncated to 4096 UTF-16 units) and comments; the two buttons call `POST …/done` and `POST …/not-done` ; "Not done" first shows the note prompt (`BotLogic::askNote()`), the answer goes through `BotLogic::answerNote()`.
 4. A collapsible **raw traffic** panel shows the last request and response (method, URL, headers **without the token**, status, body) and has a **copy as curl** button.
 5. Error simulation switches: no token, wrong token, unknown Bale ID, invalid Bale ID, another user's card id — to walk through the whole error table.
 6. No state on disk is required; a page reload starts a new "chat".

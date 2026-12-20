@@ -315,12 +315,19 @@ class TaskService {
 
 	private function buildNotDoneComment(?string $note): string {
 		$user = $this->context->getUser();
-		$message = strtr($this->settings->get(SettingsService::KEY_NOT_DONE_COMMENT), [
+		$replace = [
 			'{user}' => $user !== null ? (string)$user->getDisplayName() : $this->context->requireUserId(),
 			'{uid}' => $this->context->requireUserId(),
 			'{provider}' => ucfirst($this->context->getProvider()),
 			'{datetime}' => gmdate('Y-m-d H:i'),
-		]);
+		];
+		$template = $this->settings->get(SettingsService::KEY_NOT_DONE_COMMENT);
+
+		// {note} in the template: the note goes exactly there (nothing when there is no note).
+		if (strpos($template, '{note}') !== false) {
+			return strtr($template, $replace + ['{note}' => $note ?? '']);
+		}
+		$message = strtr($template, $replace);
 		return $note === null ? $message : $message . "\n\n" . $note;
 	}
 

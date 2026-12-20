@@ -5,8 +5,12 @@
  * The Runner renders the reply in the page; the bot will send it with sendMessage / editMessageText.
  *
  * callback_data (1-64 bytes, docs/Bale-Api.md):
- *   v<id>  view card         d<id>  done            n<id>  not done
+ *   v<id>  view card         d<id>  done            n<id>  not done (asks for a note first, see askNote)
  *   r<id>  reopen            list   open cards      po<offset> / pd<offset>  page of open / done cards
+ *
+ * "Not done" is not idempotent, so the button never reports directly: n<id> shows the note prompt
+ * (askNote), the next text of the person is answered by answerNote(). Who keeps the "note pending"
+ * state is the caller: the Runner page in a variable, the bot in its State store.
  *
  * Texts are English for now; the bot will replace them by Persian texts (the error codes stay).
  */
@@ -17,6 +21,10 @@ final class BotLogic {
 	public const MAX_TEXT_UTF16 = 4096;
 	public const DESCRIPTION_UTF16 = 2500;
 	public const SHOWN_COMMENTS = 3;
+	/** Sent instead of a note: the card is reported without one. Compared like noteWord(). */
+	public const NOTE_WORDS = ['skip', 'without note', 'no note'];
+	/** Cancels the note prompt; nothing is written. Compared like noteWord(). */
+	public const CANCEL_WORDS = ['cancel', 'abort'];
 
 	/** Message per error.code of 02-bot-api.md, section 5 (what the user would read). */
 	private const ERRORS = [
@@ -56,7 +64,11 @@ final class BotLogic {
 		};
 	}
 
-	/** @return array{text: string, keyboard: list<list<array<string, string>>>} */
+	/**
+	 * @param string|null $note only for a programmatic call: with it the report is sent at once
+	 *   (the smoke walk); without it the button shows the note prompt, like the bot does
+	 * @return array{text: string, keyboard: list<list<array<string, string>>>}
+	 */
 	public function handleCallback(string $data, ?string $note = null): array {
 		if ($data === 'list') {
 			return $this->cardList('open', 0);
@@ -71,9 +83,46 @@ final class BotLogic {
 		return match ($m[1]) {
 			'v' => $this->cardView($cardId),
 			'd' => $this->done($cardId),
-			'n' => $this->notDone($cardId, $note),
+			'n' => $note === null ? $this->askNote($cardId) : $this->notDone($cardId, $note),
 			'r' => $this->reopen($cardId),
 		};
+	}
+
+	/**
+	 * The note prompt: replaces the card view, so the "Not done" button is gone until the prompt is answered.
+	 * The reply carries "noteFor" = card id: the caller keeps that as "a note is pending for this card".
+	 * @return array{text: string, keyboard: list<list<array<string, string>>>, noteFor?: int}
+	 */
+	public function askNote(int $cardId): array {
+		$r = $this->api->request('GET', '/cards/' . $cardId);
+		if ($r['error'] !== null) {
+			return $this->error($r['error'], [[$this->button('Back', 'list')]]);
+		}
+		return $this->reply(
+			"Why was this not done?\nWrite the reason and send it, or send * skip * to report without a note, * cancel * to go back.\n\n* "
+			. self::plain((string)($r['json']['card']['title'] ?? '')) . ' *',
+			[[$this->button('Cancel', 'v' . $cardId)]],
+		) + ['noteFor' => $cardId];
+	}
+
+	/**
+	 * The text the person sends while a note is pending for the card: cancel, report without a note,
+	 * or the text is the note. Call it only once per prompt (not-done is not idempotent).
+	 * @return array{text: string, keyboard: list<list<array<string, string>>>}
+	 */
+	public function answerNote(int $cardId, string $text): array {
+		$word = self::noteWord($text);
+		if (in_array($word, self::CANCEL_WORDS, true)) {
+			$reply = $this->cardView($cardId);
+			$reply['text'] = "Cancelled, nothing was written.\n\n" . $reply['text'];
+			return $reply;
+		}
+		return $this->notDone($cardId, in_array($word, self::NOTE_WORDS, true) ? '' : $text);
+	}
+
+	/** Makes a typed word comparable: lower-case, spaces collapsed (the bot adds the Persian letter rules). */
+	public static function noteWord(string $text): string {
+		return (string)preg_replace('/\s+/u', ' ', mb_strtolower(trim($text)));
 	}
 
 	// ------------------------------------------------------------------ screens
@@ -164,14 +213,15 @@ final class BotLogic {
 		}
 		$j = $r['json'];
 		$lines = ["❌ Reported as not done:\n* " . self::plain((string)($j['card']['title'] ?? '')) . ' *', 'A comment was added in your name.'];
-		if ($note !== '') {
-			$lines[] = 'Your note: ' . self::plain($note);
-		}
 		if (!empty($j['clearedDone'])) {
 			$lines[] = 'The card is open again.';
 		}
 		if (is_array($j['label'] ?? null)) {
 			$lines[] = 'Label: ' . self::plain((string)$j['label']['title']);
+		}
+		// the comment as Deck stored it: the admin's template with the note
+		if (is_string($j['comment']['message'] ?? null)) {
+			$lines[] = 'Comment on the card: ' . self::plain($j['comment']['message']);
 		}
 		return $this->reply(implode("\n", $lines), [[$this->button('Back to the card', 'v' . $cardId), $this->button('Back', 'list')]]);
 	}

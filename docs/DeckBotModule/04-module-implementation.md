@@ -91,7 +91,7 @@ A small JSON API on top of the Nextcloud Deck app, designed for chat bots.
 - The messenger id is matched to a Nextcloud account through the profile field "X (formerly Twitter)".
 - The bot can then list that person's assigned cards, read a card, and report it as done or not done.
     ]]></description>
-    <version>0.1.0</version>
+    <version>0.1.1</version>
     <licence>agpl</licence>
     <author>Your Name</author>
     <namespace>Deckbot</namespace>
@@ -324,7 +324,7 @@ Settings are stored with `IConfig::getAppValue()/setAppValue()` (table `oc_appco
 
 | Key | Default | Meaning |
 | --- | --- | --- |
-| `not_done_comment_template` | `❌ Reported as **not done** via {provider} by {user} on {datetime} UTC.` | Comment text; placeholders `{user}`, `{uid}`, `{provider}`, `{datetime}` |
+| `not_done_comment_template` | `❌ Reported as **not done** via {provider} by {user} on {datetime} UTC.` | Comment text; placeholders `{user}`, `{uid}`, `{provider}`, `{datetime}`, `{note}` (`{note}` = the text the person sends; without it in the template the note is appended after an empty line) |
 | `not_done_label_title` | *(empty)* | Label to attach on "not done"; empty switches it off |
 | `not_done_label_color` | `CC0000` | Label color, 6 hex digits |
 | `not_done_clear_done` | `1` | Also remove the done timestamp when "not done" is reported |
@@ -1572,12 +1572,19 @@ class TaskService {
 
 	private function buildNotDoneComment(?string $note): string {
 		$user = $this->context->getUser();
-		$message = strtr($this->settings->get(SettingsService::KEY_NOT_DONE_COMMENT), [
+		$replace = [
 			'{user}' => $user !== null ? (string)$user->getDisplayName() : $this->context->requireUserId(),
 			'{uid}' => $this->context->requireUserId(),
 			'{provider}' => ucfirst($this->context->getProvider()),
 			'{datetime}' => gmdate('Y-m-d H:i'),
-		]);
+		];
+		$template = $this->settings->get(SettingsService::KEY_NOT_DONE_COMMENT);
+
+		// {note} in the template: the note goes exactly there (nothing when there is no note).
+		if (strpos($template, '{note}') !== false) {
+			return strtr($template, $replace + ['{note}' => $note ?? '']);
+		}
+		$message = strtr($template, $replace);
 		return $note === null ? $message : $message . "\n\n" . $note;
 	}
 
