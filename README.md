@@ -53,6 +53,10 @@ Requirements: Nextcloud 30–33 with the **Deck** app enabled (NC 30 → Deck 1.
 | 4 | Each staff member enters their Bale id in *Settings → Personal info → X (formerly Twitter)* (digits only). |
 | 5 | Check: `curl -i https://<cloud>/index.php/apps/deckbot/api/v1/ping` answers `401 {"error":{"code":"missing_token",…}}` — JSON, not an HTML page. |
 
+Notes for installation:
+- **Board permissions:** staff members need **edit** permission on the Deck boards where their cards live so they can mark cards done, not done or reopen them (read-only access can only list/read cards).
+- **Web server `Authorization` header:** if a request with a valid `Authorization: Bearer <token>` header still returns `401 missing_token`, the web server or reverse proxy is stripping the header before PHP sees it (on Apache with PHP-FPM/CGI, enable `CGIPassAuth On`).
+
 To deploy from a workstation over SSH, copy [`deploy/server.env.example`](deploy/server.env.example) to `.secrets/server.env`, fill it in and run [`deploy/deploy.sh`](deploy/deploy.sh) (details in the script header; `deploy/deploy.sh --status` shows what the server has). The app was installed this way on a **Nextcloud All-in-One** installation: the files go into the `custom_apps` volume of the Nextcloud container and `occ` runs through `docker exec` — `deploy/deploy.sh` handles both that and a plain installation. Uninstall: `occ app:disable deckbot` → `occ app:uninstall deckbot`, or `deploy/deploy.sh --remove` for the files; Deck data is never touched by the app's own tables.
 
 ## Test it without the bot: the Runner
