@@ -57,7 +57,7 @@ check() {
 }
 
 [ "$code" -ne 0 ] && echo "ok    hook rejects the commit (exit code $code)" || { echo "FAIL  hook accepted the commit" >&2; fail=1; }
-check yes "the dummy credential value is detected" "credential value"
+check yes "the dummy credential value is detected" "local secret files"
 check yes "the dummy bot token is detected" "secret pattern"
 check yes "the file with the dummy value is named" ".selftest-value.txt"
 check yes "the file with the dummy token is named" ".selftest-token.txt"

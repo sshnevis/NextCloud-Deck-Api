@@ -12,8 +12,8 @@ A small [Nextcloud](https://nextcloud.com) app that exposes a **token-protected 
 | --- | --- |
 | [`deckbot/`](deckbot/) | The Nextcloud app. **This folder is the source of truth for the code** — copy it into `custom_apps/` and enable it. No build step, no composer, no npm. |
 | [`docs/DeckBotModule/`](docs/DeckBotModule/README.md) | Design and API documentation: [bot API contract](docs/DeckBotModule/02-bot-api.md), identity mapping, security, deployment and the test matrix. Start with the [README](docs/DeckBotModule/README.md) or the [HANDOFF](docs/DeckBotModule/HANDOFF.md). |
-| [`Runner/`](Runner/) | A local chat-simulator page that calls the real API exactly like the bot will (list → card → done / not done), with an error simulator. |
 | [`deploy/`](deploy/) | Scripts that package the app and install it on a server: a plain Nextcloud or Nextcloud All-in-One (Docker). |
+| `Runner/` | **Not built yet.** It will be a local chat-simulator page that calls the real API exactly like the bot will (list → card → done / not done), with an error simulator. |
 | [`docs/Bale-Api.md`](docs/Bale-Api.md) | Bale Bot API reference (used for the bot side). |
 
 ## How it works
@@ -57,26 +57,28 @@ Requirements: Nextcloud 30–33 with the **Deck** app enabled (NC 30 → Deck 1.
 | 4 | Each staff member enters their Bale id in *Settings → Personal info → X (formerly Twitter)* (digits only). |
 | 5 | Check: `curl -i https://<cloud>/index.php/apps/deckbot/api/v1/ping` answers `401 {"error":{"code":"missing_token",…}}` — JSON, not an HTML page. |
 
-To deploy from a workstation over SSH, copy [`deploy/server.env.example`](deploy/server.env.example) to `.secrets/server.env`, fill it in and run [`deploy/deploy.sh`](deploy/deploy.sh) (details in the script header). Uninstall: `occ app:disable deckbot` → `occ app:uninstall deckbot`; Deck data is never touched by the app's own tables.
+To deploy from a workstation over SSH, copy [`deploy/server.env.example`](deploy/server.env.example) to `.secrets/server.env`, fill it in and run [`deploy/deploy.sh`](deploy/deploy.sh) (details in the script header; `deploy/deploy.sh --status` shows what the server has). The app was installed this way on a **Nextcloud All-in-One** installation: the files go into the `custom_apps` volume of the Nextcloud container and `occ` runs through `docker exec` — `deploy/deploy.sh` handles both that and a plain installation. Uninstall: `occ app:disable deckbot` → `occ app:uninstall deckbot`, or `deploy/deploy.sh --remove` for the files; Deck data is never touched by the app's own tables.
 
 ## Test it without the bot: the Runner
 
-Open [`Runner/config.example.php`](Runner/config.example.php), copy it to `Runner/config.php` and fill in the Nextcloud URL, the bot token and your own Bale id. Open `Runner/index.php` on a local PHP server (for example XAMPP: `http://localhost/NextCloud-Deck-Api/Runner/`). The page behaves like the Bale chat — "my tasks", card buttons, **Done** / **Not done** — and shows every request and response (token masked).
+**Not built yet** (planned in [07-deployment-and-testing.md, section 6](docs/DeckBotModule/07-deployment-and-testing.md#6-runner--the-local-bot-test-page)). The idea: `Runner/config.example.php` is copied to `Runner/config.php` (git-ignored) and filled with the Nextcloud URL, a bot token and your own Bale id; `Runner/index.php` on a local PHP server (for example XAMPP: `http://localhost/NextCloud-Deck-Api/Runner/`) then behaves like the Bale chat — "my tasks", card buttons, **Done** / **Not done** — and shows every request and response with the token masked.
+
+Until then, the API can be exercised with `curl` as shown in [02-bot-api.md, section 6](docs/DeckBotModule/02-bot-api.md#6-examples) and the smoke matrix in [07-deployment-and-testing.md, section 4](docs/DeckBotModule/07-deployment-and-testing.md#4-smoke-test-matrix).
 
 ## Repository hygiene
 
-- **Never commit secrets.** The repository is public. Real values live in two git-ignored files on your machine only: `.secrets/server.env` (SSH credentials and deploy settings) and `Runner/config.php` (bot token, Bale id).
-- Activate the local pre-commit hook once per clone — it refuses commits that contain a value from those two files, a bot token, a private key or an API key:
+- **Never commit secrets.** The repository is public. Real values live in git-ignored files on your machine only: `.secrets/server.env` (SSH credentials, installation settings, your Nextcloud account and Bale id) and later `Runner/config.php` (bot token, Bale id).
+- Activate the local pre-commit hook once per clone — it refuses commits that contain a value from those files, a bot token, a private key or an API key (self-test: `.githooks/pre-commit-selftest.sh`):
 
   ```bash
   git config core.hooksPath .githooks
   ```
 
-- `docs/RobotTest/` (chat simulator of an earlier bot), `docs/NextCloudDeckApiSamples/`, `docs/NextCloudModuleSamples/` and `docs/DeckBotModule/research/*/` are reference material that stays out of the repository (see [`.gitignore`](.gitignore)).
+- `docs/RobotTest/` (chat simulator of an earlier bot, contains real Bale ids), `docs/NextCloudDeckApiSamples/`, `docs/NextCloudModuleSamples/` and `docs/DeckBotModule/research/*/` are reference material that stays out of the repository (see [`.gitignore`](.gitignore)).
 
 ## Status
 
-Reference code designed and source-verified against Nextcloud 30–33 and Deck 1.14–1.17. Server test results, the smoke matrix and everything that the first real installation revealed are in [docs/DeckBotModule/07-deployment-and-testing.md](docs/DeckBotModule/07-deployment-and-testing.md) and the [HANDOFF](docs/DeckBotModule/HANDOFF.md).
+Designed and source-verified against Nextcloud 30–33 and Deck 1.14–1.17. **Installed and enabled on a real server on 2026-12-20** (Nextcloud 32.0.4 All-in-One, Deck 1.16.3, PHP 8.3, PostgreSQL): the migration created the three tables and `/ping` answers `401 missing_token` as designed. Still open: bot token, linking a Bale id, test board, the rest of the smoke matrix, the Runner. The complete state, the server facts and the plan for the next step are in the [HANDOFF](docs/DeckBotModule/HANDOFF.md) (section 17); the smoke matrix and everything that the first real installation revealed will be written back to [07-deployment-and-testing.md](docs/DeckBotModule/07-deployment-and-testing.md).
 
 The Bale bot itself is a separate program (planned: long polling, Persian texts) that is written against [02-bot-api.md](docs/DeckBotModule/02-bot-api.md).
 

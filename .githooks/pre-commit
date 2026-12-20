@@ -3,11 +3,14 @@
 # Local pre-commit hook (activate once per clone with:  git config core.hooksPath .githooks).
 #
 # This repository is public, and the machine that works with it keeps real secrets close
-# by: the test server's SSH credentials (.secrets/server.env) and the Runner's bot token
-# and Bale ID (Runner/config.php). Both are git-ignored, but a value could still be
+# by: the test server's SSH credentials and address (.secrets/server.env) and the Runner's bot
+# token and Bale ID (Runner/config.php). Both are git-ignored, but a value could still be
 # pasted into a doc, a script or a log line that gets committed. This hook refuses any
 # commit whose staged content contains one of those values, plus a few generic secret
 # patterns. It prints only the file name and the reason, never the secret itself.
+#
+# To publish one of these values deliberately (for example the address of the installation),
+# remove its line from collect_values() below and commit again.
 #
 # Self-test with harmless dummy values:   .githooks/pre-commit-selftest.sh
 
@@ -42,7 +45,9 @@ collect_values() {
 	# shellcheck disable=SC1091
 	if [ -f "$ROOT/.secrets/server.env" ]; then
 		. "$ROOT/.secrets/server.env"
-		printf '%s\n' "${SSH_PASSWORD:-}" "${SSH_HOST:-}"
+		# SSH login, address of the installation, the owner's account and Bale id.
+		printf '%s\n' "${SSH_PASSWORD:-}" "${SSH_HOST:-}" "${NEXTCLOUD_BASE_URL:-}" \
+			"${NC_ADMIN_UID:-}" "${NC_ADMIN_EMAIL:-}" "${TEST_BALE_ID:-}"
 	fi
 	if [ -f "$ROOT/Runner/config.php" ]; then
 		sed -nE "s/^define\(\s*(['\"])(BOT_TOKEN|TEST_BALE_ID)\1\s*,\s*(['\"])(.+)\3\s*\)\s*;.*\$/\4/p" "$ROOT/Runner/config.php"
@@ -54,7 +59,7 @@ collect_values | awk 'length($0) >= 6' | grep -vE '^(change-me|PASTE-|example|pl
 if [ -s "$PATTERNS" ]; then
 	chmod 600 "$PATTERNS"
 	hits="$(git grep --cached -l -F -f "$PATTERNS" -- $STAGED 2>/dev/null || true)"
-	[ -z "$hits" ] || report "contains a real credential value (SSH login or Runner secret)" "$hits"
+	[ -z "$hits" ] || report "contains a value from the local secret files (server login, installation address, owner account or Bale id)" "$hits"
 fi
 rm -f "$PATTERNS"
 

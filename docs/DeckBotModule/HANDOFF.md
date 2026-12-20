@@ -1,7 +1,9 @@
 # HANDOFF — `deckbot`: Nextcloud Deck ↔ Bale bot
 
 > **For the next working session (AI or human). Read this file first, then the documents it points to.**
-> Written 2026-12-19 at the end of the first session, updated in the second session (same day): documents 00–07 now exist and were reviewed for consistency. **No code has ever run on a Nextcloud server.** §10 is kept as the source of 06 and 07; §16 lists what the second session changed.
+> Written 2026-12-19 at the end of the first session, updated in the second session (same day): documents 00–07 now exist and were reviewed for consistency. §10 is kept as the source of 06 and 07; §16 lists what the second session changed.
+>
+> **Third session, 2026-12-20 — read §17 first.** The app now exists as real code in `deckbot/`, the project folder is a git repository pushed to GitHub, and the app is **installed and enabled on the owner's server** (Nextcloud 32.0.4, Deck 1.16.3): `/ping` answers as designed and the three tables exist. **Not done yet:** bot token, linking the Bale ID, test board, smoke matrix, Runner. §15 has the prompt for the next session.
 
 ## 0. TL;DR
 
@@ -10,8 +12,8 @@
 | What is being built? | A small Nextcloud app `deckbot` that exposes a token-protected JSON API on top of the **Deck** app, so that a **Bale** bot can show a person their cards and let them report **done / not done**. The bot is a separate PHP program, built later. |
 | How does the bot know who it talks to? | It sends `X-Bale-User-Id` (Bale user id). The app finds the Nextcloud account whose profile field **"X (formerly Twitter)"** contains that number and acts as that account for the request. |
 | Where is the design? | `docs/DeckBotModule/01-overview.md` … `07-deployment-and-testing.md`; API contract in `02-bot-api.md`. |
-| Is the code there? | Yes, as a **reference implementation inside documents 04 and 05** (27 files, extractable with one command). It passes syntax/schema/import/consistency checks but is **untested on a server**. |
-| What is left? | Owner confirms the coding plan (§14 step 4) → coding (steps 5–7). |
+| Is the code there? | Yes: **`deckbot/` at the repository root is the app** (26 files, extracted from documents 04 and 05; since 2026-12-20 this folder is the source of truth). It is installed and enabled on the owner's server; `/ping`, the static assets and the migration are verified there. Everything else is still **untested on a server** (§17). |
+| What is left? | The owner accepted all defaults and provided the server, his Bale ID and his Nextcloud account: bot token → link the Bale ID → test board → smoke matrix → Runner (§14, §17.6). |
 | Where is the prompt for the new session? | §15 at the end of this file. |
 
 ## 1. The task, as the owner described it
@@ -28,8 +30,8 @@ Order the owner wants: **docs for the Nextcloud module → build module → test
 | --- | --- |
 | The owner may write Persian; **always answer in English**. | Global `AGENTS.md` (`C:\Users\DrSinaShiri\.zcode\AGENTS.md`), repeated by the owner in chat. |
 | All documentation files and code comments in **English**. Never translate technical identifiers, commands, paths or quoted output. | same |
-| Use the sample projects in `F:\NextCloud-Deck-Api\docs` as patterns for structure and ideas. | chat |
-| Git-ignore `docs/NextCloudDeckApiSamples` and `docs/NextCloudModuleSamples`. | chat — done in `F:\NextCloud-Deck-Api\.gitignore` |
+| Use the sample projects in `C:\xampp\htdocs\NextCloud-Deck-Api\docs` as patterns for structure and ideas. | chat |
+| Git-ignore `docs/NextCloudDeckApiSamples` and `docs/NextCloudModuleSamples`. | chat — done in `C:\xampp\htdocs\NextCloud-Deck-Api\.gitignore` |
 | Keep everything the work needs **inside the project folder** (e.g. `docs`), never only in system/temp folders. | chat (last message) |
 | Before writing any app code, finish docs and plan with the owner. | chat ("first step: the docs for creating the module") |
 
@@ -51,8 +53,13 @@ Order the owner wants: **docs for the Nextcloud module → build module → test
 | 12 | `06-security.md` | done (second session) — every statement labelled Verified / In the code / Assumption / Obligation |
 | 13 | `07-deployment-and-testing.md` (incl. Runner test plan) | done (second session) — 23 smoke rows + 4 optional, assumptions A1–A12 |
 | 14 | Consistency review across all documents | done (second session) — see §16; `tools/check_links.php` now runs as part of `run_checks.php` |
-| 15 | Coding plan for the module, agreed with the owner | **proposed, waiting for the owner's confirmation** |
-| 16 | Module code, install, Runner | not started (waiting for 12–15) |
+| 15 | Coding plan for the module, agreed with the owner | done 2026-12-20 — the owner accepted all defaults and provided the server, his Bale ID and his Nextcloud account |
+| 16 | Real app folder `deckbot/` | done 2026-12-20 — extracted from 04/05; `info.xml` now names the author and the GitHub repository; passes `php -l`, JS syntax, XSD and import checks |
+| 17 | Git repository → GitHub `sshnevis/NextCloud-Deck-Api` (branch `main`, **public**) | done 2026-12-20 — `.secrets/` is git-ignored; a local pre-commit hook refuses secrets |
+| 18 | Install on the owner's server (Nextcloud All-in-One) | done 2026-12-20 with `deploy/deploy.sh` — app enabled, three tables created, `/ping` = `401 missing_token` (smoke rows 1–2) |
+| 19 | Bot token, Bale ID link, test board | **not done** — the owner stopped the session right before this step |
+| 20 | Smoke matrix (document 07) on the server | not done (only rows 1–2 and the static assets) |
+| 21 | Runner page | not done (`Runner/` is still empty) |
 
 Mistakes found and fixed by the checks (so you know what kind of errors to expect when the code runs for real):
 
@@ -64,12 +71,21 @@ Mistakes found and fixed by the checks (so you know what kind of errors to expec
 ## 4. What is on disk
 
 ```
-F:\NextCloud-Deck-Api\
-├── .gitignore                       sample folders, research sources, .build/
-├── Runner\                          (empty; created by the owner — the local bot test page goes here)
+C:\xampp\htdocs\NextCloud-Deck-Api\        (moved from F:\ on 2026-12-20; git repository, remote = GitHub sshnevis/NextCloud-Deck-Api)
+├── README.md                        short project readme for the repository
+├── .gitignore                       secrets, sample folders, research sources, .build/, docs/RobotTest/
+├── .gitattributes                   LF line endings everywhere (the app is packaged on Windows and runs on Linux)
+├── .githooks\                       pre-commit hook that refuses secrets, plus its self-test; activate per clone with
+│                                    git config core.hooksPath .githooks
+├── .secrets\server.env              LOCAL ONLY, git-ignored: server login, installation settings, owner's account and Bale ID
+├── .build\                          output of tools/run_checks.php (git-ignored)
+├── deckbot\                         THE APP (26 files) — source of truth since 2026-12-20
+├── deploy\                          ssh.sh, sudo.sh, deploy.sh, install-remote.sh, run-remote.sh, server.env.example
+│   └── smoke\server-part.sh         server-side helper for token and test data (UNTESTED, §17.5)
+├── Runner\                          (empty; the local bot test page goes here)
 └── docs\
     ├── Bale-Api.md                  Bale Bot API reference (pre-existing, 1451 lines)
-    ├── RobotTest\test.php           pre-existing local "chat simulator" page of an earlier bot (pattern for the Runner)
+    ├── RobotTest\test.php           pre-existing local "chat simulator" page of an earlier bot (pattern for the Runner; **not in the public repository**, §17.4)
     ├── NextCloudDeckApiSamples\     pre-existing third-party samples (git-ignored)
     ├── NextCloudModuleSamples\      pre-existing third-party Nextcloud apps (git-ignored)
     └── DeckBotModule\               ← this documentation set
@@ -273,7 +289,7 @@ These are the raw notes for the two missing documents. They were thought through
 
 **Install**
 
-1. Extract the app: `php tools/extract_reference.php F:\NextCloud-Deck-Api\deckbot 04-module-implementation.md 05-admin-settings-page.md` (run inside `docs\DeckBotModule`; ignore the `tools\extract_reference.php` file that lands in the output — it is not part of the app).
+1. Extract the app: `php tools/extract_reference.php C:\xampp\htdocs\NextCloud-Deck-Api\deckbot 04-module-implementation.md 05-admin-settings-page.md` (run inside `docs\DeckBotModule`; ignore the `tools\extract_reference.php` file that lands in the output — it is not part of the app).
 2. Copy the `deckbot` folder to `apps/deckbot/` of the Nextcloud installation (or the `apps-external` path when configured), owned/readable by the web server user.
 3. `occ app:enable deckbot` → runs the migration and creates the three tables. Verify with `occ migrations:migrate deckbot` (reports "nothing to execute") and a look at the database (`deckbot_tokens`, `deckbot_identities`, `deckbot_actions`). *Command names to be confirmed on the server.*
 4. Open Settings → Administration → Deck Bot API: the page must render without the warning "Deck app is not enabled".
@@ -331,7 +347,7 @@ Also watch `nextcloud.log` (filter `app: deckbot`) for warnings during the run. 
 | Everything worked, then broke after a Deck update | Deck internal API changed | Re-run the smoke tests; adjust `TaskService`/`DeckBridge` |
 | DB error "table … not found" on first call | Migration not run | `occ migrations:migrate deckbot` |
 
-**Runner plan** (the local bot test page; folder `F:\NextCloud-Deck-Api\Runner\` exists and is empty)
+**Runner plan** (the local bot test page; folder `C:\xampp\htdocs\NextCloud-Deck-Api\Runner\` exists and is empty)
 
 - Purpose: exercise the **real** module API before the bot exists, exactly like a Bale user would.
 - Pattern: `docs/RobotTest/test.php` — one standalone PHP page on XAMPP (e.g. `http://localhost/NextCloud-Deck-Api/Runner/`), no framework, no network calls to `tapi.bale.ai`.
@@ -349,11 +365,12 @@ Also watch `nextcloud.log` (filter `app: deckbot`) for warnings during the run. 
 
 | Item | Value |
 | --- | --- |
-| Workspace | `F:\NextCloud-Deck-Api` — **not a git repository yet** (`.gitignore` exists; `git init` not run) |
+| Workspace | `C:\xampp\htdocs\NextCloud-Deck-Api` (moved from `F:\` on 2026-12-20) — git repository, branch `main`, remote `origin` = GitHub `sshnevis/NextCloud-Deck-Api` (**public**); local git config `core.hooksPath=.githooks` |
 | PHP CLI | `C:\xampp\php\php.exe` (PHP 8.2.35), **not on PATH** → call it with the full path from Git Bash |
 | Node | v12.22.12 on PATH; `node --check` works |
-| One-command check | `cd "F:/NextCloud-Deck-Api/docs/DeckBotModule" && /c/xampp/php/php.exe tools/run_checks.php` → currently **ALL CHECKS PASSED** (extract 27 files · 22 PHP files pass `php -l` · JS syntax · `info.xml` valid against the app schema · 58 imports exist in NC 30/32/33 + Deck 1.14/1.16/1.17). Output goes to `F:\NextCloud-Deck-Api\.build\deckbot-check` (git-ignored, safe to delete). |
-| Re-check after editing 04/05 | always run `tools/run_checks.php`; the docs are the single source of truth, the extracted files are disposable |
+| One-command check | `cd "C:/xampp/htdocs/NextCloud-Deck-Api/docs/DeckBotModule" && /c/xampp/php/php.exe tools/run_checks.php` → currently **ALL CHECKS PASSED** (extract 27 files · 22 PHP files pass `php -l` · JS syntax · `info.xml` valid against the app schema · 58 imports exist in NC 30/32/33 + Deck 1.14/1.16/1.17). Output goes to `C:\xampp\htdocs\NextCloud-Deck-Api\.build\deckbot-check` (git-ignored, safe to delete). |
+| Two copies of the code | `deckbot/` is the source of truth. Documents 04 and 05 still carry the code blocks it was extracted from; the only difference today is `appinfo/info.xml` (author, documentation, bugs and repository point to GitHub). After a fix in `deckbot/`, put the new content of the file into its block in 04/05, or replace the block by a link to the file. |
+| Re-check after editing | run `tools/run_checks.php` (it checks the code blocks of 04/05) **and** `php -l` on the changed file in `deckbot/` — `deploy/deploy.sh` does the latter before every upload. `.build/deckbot-check` is disposable. |
 | Git Bash quirks met in this session | (1) Windows PHP needs `C:/…` style paths for files it opens itself when arguments are built in bash; relative paths from the cwd work. (2) A heredoc passed through the Bash tool was mangled once (a PHP regex containing `#{` and backticks) → create script files with the file-writing tool, not with heredocs. (3) `grep` is `ugrep`: prefer `-F` for fixed strings. |
 | Network | `raw.githubusercontent.com`, `api.github.com` and `apps.nextcloud.com` were reachable; unauthenticated GitHub API limit is 60 requests/hour (the tree listings are already saved in `research/`). |
 | Temp folders used | `C:\Users\DrSinaShiri\AppData\Local\Temp\ncdeck-research\` and `…\deckbot-lint\` — everything needed was copied into `docs/DeckBotModule/`; the temp folders can be deleted. |
@@ -378,6 +395,8 @@ None of these blocks writing the docs; all of them are validated by document 07'
 | A12 | Deleting a linked account leads to a `403` (`identity_not_linked` or `user_unavailable`) | Optional smoke row 27 |
 
 A6–A12 were added in the second session; all twelve are listed with their test in `07-deployment-and-testing.md` §7.
+
+Proven on the real server on 2026-12-20 (§17.3): **A1** (Nextcloud 32.0.4, Deck 1.16.3), **A2** (`/ping` answers JSON `401 missing_token`, not an HTML page) and the first half of **A7** (`occ app:enable deckbot` ran the migration and created the three tables). Everything else is still open.
 
 ## 16. Changes of the second session (consistency review)
 
@@ -416,45 +435,152 @@ Additional questions that came up during the work:
 
 | # | Question |
 | --- | --- |
-| Q9 | Where will the module's source code live in this repository (e.g. `F:\NextCloud-Deck-Api\deckbot\`) and how is it deployed to the server (manual copy, git pull, archive)? Is there SSH/`occ` access from this machine, or does the owner run commands? |
+| Q9 | Where will the module's source code live in this repository (e.g. `C:\xampp\htdocs\NextCloud-Deck-Api\deckbot\`) and how is it deployed to the server (manual copy, git pull, archive)? Is there SSH/`occ` access from this machine, or does the owner run commands? |
 | Q10 | Which language/stack for the bot and the Runner — PHP on XAMPP like `docs/RobotTest/test.php` (assumed), or something else? |
 | Q11 | Should cards assigned through a **circle** count as "mine" (needs extra work), and should cards without assignee on the user's own boards be included? |
 
+Answered by the owner on 2026-12-20: **all defaults are okay** (Q2–Q8, Q11). **Q1:** the server runs Nextcloud 32.0.4 with Deck 1.16.3. **Q9:** the source lives in `deckbot/` at the repository root and is deployed with `deploy/deploy.sh` over SSH (root, then `docker exec … occ`). **Q10:** PHP on XAMPP, for the Runner and later the bot. The real values behind the test identity (server, Nextcloud account, Bale ID) are in the local, git-ignored `.secrets/server.env`.
+
 ## 14. Next steps
+
+Updated 2026-12-20 (third session). Steps 1–3 of the old list are history (done in the second session); step 4 was answered by the owner with "all defaults are okay" plus the server.
 
 | Step | What | Done when |
 | --- | --- | --- |
-| 1 | Run `tools/run_checks.php` to confirm the reference code in 04/05 is still consistent | "ALL CHECKS PASSED" |
-| 2 | Write `06-security.md` and `07-deployment-and-testing.md` from §10, in the style of 01–05 (English, tables, verified facts separated from assumptions) | both files exist; `README.md` index updated (rows for 06 and 07 no longer "pending") |
-| 3 | Consistency review of all documents: every endpoint in `02` exists in `routes.php` and `BotApiController`; every error code in `02` is thrown somewhere; card fields in `02` match `TaskService::serializeCard()`; default comment text identical in `02`, `04` (`SettingsService`) and `05`; relative links and anchors resolve (e.g. `03-identity-mapping.md#6-which-cards-count-as-mine`, `02-bot-api.md#5-errors`); `README.md` table matches the files | findings fixed, re-run step 1 |
-| 4 | Present the coding plan to the owner and **wait for confirmation**: milestones from `04` §19 (1 skeleton + ping → 2 token auth → 3 identity → 4 list/detail → 5 done/not-done/reopen → 6 admin page → 7 Runner), what is tested after each milestone on the server, what is needed from the owner (Q1, Q9, Q10: versions, access, test user, test Bale id, a token) | owner says go |
-| 5 | Coding: extract the app to the agreed source folder, install on the server, work through the milestones with the owner, fix what the server reveals (expect small changes — the code has never run) | smoke matrix green |
-| 6 | Runner page in `F:\NextCloud-Deck-Api\Runner\` (plan in §10.2); `config.php` git-ignored | Runner acceptance criteria met |
-| 7 | Finalize the API contract from the Runner results; then write the complete bot documentation (Bale bot: polling loop, commands, keyboards, Persian texts, error mapping) — the owner develops the bot from it | owner has the bot document |
+| 5 | Bot token through the admin API (`deploy/smoke/server-part.sh token`), smoke row 22 on the way; the secret goes only into `Runner/config.php` | `/ping` with the token = `200` (row 3) |
+| 5 | Link the owner's Bale ID (`occ user:profile <uid> twitter <id>`), rows 4–7 | `/me` returns the owner's account |
+| 5 | Test board in the owner's Deck (`server-part.sh seed`), id of a card on a board the owner cannot read (`server-part.sh foreign-card`) | cards A–F exist; their ids are recorded in §17.3 |
+| 5 | Smoke rows 8–17, 19 and 23 against the test board; rows 18, 20, 21 and 24–27 are **not** run on the live workspace | matrix green, or every defect fixed in `deckbot/` and mirrored into 04/05 |
+| 6 | Runner page in `Runner/` (plan in §10.2 and document 07 §6); `config.php` git-ignored | Runner acceptance criteria met |
+| 7 | Finalize the API contract from the results; then write the complete bot documentation (Bale bot: polling loop, commands, keyboards, Persian texts, error mapping) | owner has the bot document |
 
 Things to keep in mind for the coding phase:
 
-- Keep the documentation as the single source of truth while there is no real code folder; once the real `deckbot/` folder exists, decide which one is authoritative and remove the duplication (extract → copy) to avoid drift.
+- `deckbot/` is the source of truth; documents 04 and 05 still carry the same code in blocks (only `info.xml` differs). After a fix, copy the file's new content into its block in 04/05, or replace the block by a link to the file.
 - Never inject a Deck class into a constructor of the app; never inject `$userId` into `BotApiController` (reasons in 04 §3).
 - Every new `OCP\…` import should pass `tools/check_imports.php` (it caught two wrong namespaces).
+- The server is a live workspace: writes only on the test board; no new users; no disabling of accounts or apps without asking the owner.
+- Never build a longer command inline for `deploy/sudo.sh` — upload a script with `deploy/run-remote.sh` instead (§17.7).
 
 ## 15. Prompt for the new session
 
-Copy everything inside the block and send it as the first message:
+Copy everything inside the block and send it as the first message (written 2026-12-20; it contains no secret — the values are read from `.secrets/server.env` on the owner's machine):
 
 ```text
-Read these two files first, completely, before doing anything else:
-1) F:\NextCloud-Deck-Api\docs\DeckBotModule\HANDOFF.md
-2) F:\NextCloud-Deck-Api\docs\DeckBotModule\README.md
-Then read 01-overview.md, 02-bot-api.md, 03-identity-mapping.md, 04-module-implementation.md and 05-admin-settings-page.md in the same folder.
+Read these files first, completely, before doing anything else:
+1) C:\xampp\htdocs\NextCloud-Deck-Api\docs\DeckBotModule\HANDOFF.md   (section 17 = current state, section 15 = this prompt)
+2) C:\xampp\htdocs\NextCloud-Deck-Api\README.md
+Then read 02-bot-api.md and 07-deployment-and-testing.md in docs\DeckBotModule and the app code in deckbot\ (start with appinfo\routes.php, lib\Middleware\BotAuthMiddleware.php and lib\Service\TaskService.php).
 
-Context: this project builds "deckbot", a small Nextcloud app with a token-protected JSON API on top of the Deck app, so that a Bale bot can list a person's Deck cards and let them report a card as done or not done. A previous session finished the research and wrote documents 00-05 (including reference PHP code inside 04 and 05). Documents 06-security.md and 07-deployment-and-testing.md are NOT written yet, no consistency review was done, and no code has ever run on a server.
+Context: "deckbot" is a Nextcloud app with a token-protected JSON API on top of Deck for a Bale bot (list my cards, read a card, done / not done / reopen). State at the end of the third session (2026-12-20): the app exists in deckbot\ (the source of truth), the project is a git repository pushed to https://github.com/sshnevis/NextCloud-Deck-Api (PUBLIC - never commit secrets), and the app is already installed and enabled on my server (Nextcloud All-in-One 32.0.4, Deck 1.16.3): /ping without a token answers 401 {"error":{"code":"missing_token"}} and the three deckbot_* tables exist. Not done yet: bot token, linking my Bale ID, test board, smoke matrix, Runner.
+
+Decisions: all defaults are okay. The server is mine and you get root through deploy\sudo.sh. The connection data, my Nextcloud account (NC_ADMIN_UID) and my Bale ID (TEST_BALE_ID) are in .secrets\server.env (local, git-ignored): read them from there, never print them, never commit them. The server is our LIVE company workspace: write only on the test board described below; never touch real cards, never create or disable users, never disable Deck.
 
 Do the following, in this order, and report after each step before continuing:
-1. Run  cd "F:/NextCloud-Deck-Api/docs/DeckBotModule" && /c/xampp/php/php.exe tools/run_checks.php  and confirm that all checks pass.
-2. Write 06-security.md and 07-deployment-and-testing.md from the notes in HANDOFF.md section 10, in the same style as documents 01-05 (English, tables, verified facts clearly separated from assumptions), and update the table in README.md.
-3. Do the consistency review described in HANDOFF.md section 14 step 3 and fix what you find.
-4. Then propose the coding plan for the module (milestones, what we test on the server after each milestone, and what you need from me: server versions, server access, a test user, a test Bale ID, answers to the open questions) and WAIT for my confirmation before writing any app code.
+1. deploy/deploy.sh --status      (the app must still be enabled and /ping must answer 401)
+2. Bot token. deploy\smoke\server-part.sh was written in the last session and has NEVER been run on a server: read it, fix what looks wrong, then run
+      deploy/run-remote.sh deploy/smoke/server-part.sh token <NC_ADMIN_UID> bale-bot
+   It exercises the admin API (smoke row 22) and prints BOT_TOKEN=... as its last line. Create Runner\config.example.php and Runner\config.php (git-ignored) with define('NEXTCLOUD_BASE_URL', ...), define('BOT_TOKEN', ...) and define('TEST_BALE_ID', ...) and put the secret there without echoing it into the chat.
+3. Link my Bale ID through Nextcloud's own command:
+      deploy/sudo.sh "docker exec -u www-data nextcloud-aio-nextcloud php occ user:profile <NC_ADMIN_UID> twitter <TEST_BALE_ID>"
+   Verify it with occ user:profile <NC_ADMIN_UID> twitter, then run smoke rows 3-7 with curl.
+4. Test data in my own Deck (I own the board, so I have manage and edit rights):
+      deploy/run-remote.sh deploy/smoke/server-part.sh seed <NC_ADMIN_UID> "DeckBot test"
+      deploy/run-remote.sh deploy/smoke/server-part.sh foreign-card <NC_ADMIN_UID>
+   Record the printed card ids in HANDOFF.md section 17. Cards A-F follow document 07 section 3 (G = the foreign card).
+5. Run the smoke matrix of document 07 section 4 with curl: rows 8-17, 19 and 23 on the test board, row 12 with the foreign card id and 999999999. Rows 18, 20, 21 and 24-27 need a second account or would interrupt the live workspace: do NOT run them, report them as "not run". Watch nextcloud.log (app = deckbot).
+6. Fix every defect you find in deckbot\, redeploy with deploy/deploy.sh (opcache picks changes up within 60 seconds), re-run the failed rows, and mirror each code change into the code block of the same file in docs 04 and 05.
+7. Build the Runner (plan: document 07 section 6): Runner\index.php. Open http://localhost/NextCloud-Deck-Api/Runner/ and walk through list -> card -> done / not done -> reopen plus the error switches.
+8. Update HANDOFF.md (sections 3, 12, 14, 17), README.md and 07 with the results, run  cd docs/DeckBotModule && /c/xampp/php/php.exe tools/run_checks.php , then commit and push.
 
-Rules: answer in English even when I write Persian; keep all documentation and code comments in English; keep every file inside F:\NextCloud-Deck-Api (never only in system or temp folders); do not modify or delete the sample folders docs\NextCloudDeckApiSamples and docs\NextCloudModuleSamples; never put real tokens or passwords into files in the repository.
+Rules: answer in English even when I write Persian; keep all documentation and code comments in English; keep every file inside C:\xampp\htdocs\NextCloud-Deck-Api (never only in system or temp folders); never put the server login, the address of my installation, my account, my Bale ID or a bot token into a committed file - .secrets\ and Runner\config.php are git-ignored and the pre-commit hook in .githooks refuses such commits; do not modify or delete docs\NextCloudDeckApiSamples and docs\NextCloudModuleSamples; docs\RobotTest stays out of the public repository.
 ```
+
+
+## 17. Third session (2026-12-20): real code, repository, first installation
+
+Written when the owner stopped the session ("summarise, save everything, give me a prompt for a new session"). This section is the complete state after that session; sections 0, 3, 4, 11–15 were updated to match.
+
+### 17.1 What the owner provided and decided
+
+| Item | Value |
+| --- | --- |
+| Server | "for uploading and testing our new module"; SSH on a non-standard port (the owner gave the port in chat after port 22 turned out to be closed) |
+| Where the credentials live | **only on the owner's machine**: `.secrets/server.env` (git-ignored, blocked from the local XAMPP by `.secrets/.htaccess` → `HTTP 403`). Never in a committed file. |
+| Bale identity of the owner | numeric id, display name and public username → `TEST_BALE_ID`, `TEST_BALE_NAME`, `TEST_BALE_USERNAME` in `.secrets/server.env` (10 digits, so it fits the profile field) |
+| Nextcloud account of the owner | given by e-mail; the account with that e-mail is `NC_ADMIN_UID` in `.secrets/server.env` (display name = the Bale display name, member of `admin`) |
+| Decisions | "Decisions all of them defaults are okay" → every open question keeps its default; the coding plan is accepted |
+| Repository | "please git repository on https://github.com/sshnevis/NextCloud-Deck-Api.git" — the repository existed, empty and **public** |
+
+### 17.2 Facts about the server (read on 2026-12-20)
+
+| Item | Value |
+| --- | --- |
+| Host | Ubuntu 24.04.3 LTS, 3.8 GB RAM, about 52 GB free, up 200+ days. User `ubuntu`, `sudo` with the same password. Docker with the compose project `nextcloud-aio` (`/home/nextcloud/compose.yaml`). A Baota panel network exists too (`baota_net`) — not used. |
+| Installation | **Nextcloud All-in-One**: containers `nextcloud-aio-mastercontainer` (80, 8080, 8443), `nextcloud-aio-apache` (443, direct, valid Let's Encrypt certificate), `nextcloud-aio-nextcloud` (PHP-FPM 8.3.29), `nextcloud-aio-database` (PostgreSQL: db `nextcloud_database`, user `nextcloud`, table prefix `oc_`), redis, clamav, imaginary, whiteboard, notify-push, talk (3478), onlyoffice. **No PHP and no Nextcloud files on the host itself** — everything goes through `docker exec`. |
+| Address | own domain with HTTPS (`overwritehost`, `overwriteprotocol https`, `overwrite.cli.url` set). Requests to the bare IP fail the TLS handshake, so the Runner needs the domain: `NEXTCLOUD_BASE_URL` in `.secrets/server.env`. |
+| Apps folders | `apps_paths`: `/var/www/html/apps` (read-only) and `/var/www/html/custom_apps` (volume, writable, owner `www-data` uid 33). `deckbot` lives in the second one, next to the owner's apps `exiryab_reserve` and `shiftsnext`. |
+| Versions | **Nextcloud 32.0.4**, **Deck 1.16.3** (enabled for everybody), circles 32.0.0 enabled, PHP ≥ 8.1 required → 8.3 present |
+| opcache | `opcache.validate_timestamps=On`, `opcache.revalidate_freq=60` → updated app files are active within 60 seconds; no container restart needed after `deploy/deploy.sh` |
+| Data | **a live workspace**: 17 users, groups `Design`, `Exir`, `Host`, `Talash`, `admin`; 20 boards, 459 cards, 248 assignments. The owner's account owns 8 project boards. Treat it as production: write tests only on a dedicated test board. |
+| Profile field | no user has a value in `twitter` (checked in `oc_accounts_data`) |
+| occ | `docker exec -u www-data nextcloud-aio-nextcloud php occ …` run as root on the host. Commands that matter here: `user:profile <uid> <key> [value]` (sets a profile property through the account manager), `user:auth-tokens:add|list|delete <uid> [<id>]` (list needs `--output=json`, gives an array of objects whose `createdAt` is a number), `app:getpath`, `app:enable`, `migrations:migrate`. **Not** available in NC 32: `config:app:list` (use `config:app:get <app> <key>`). |
+| Deck tables | `duedate` and `done` are PostgreSQL `timestamp without time zone` → a raw query returns `YYYY-MM-DD HH:MM:SS`; `TaskService::queryAssignedCards()` appends ` UTC` before `strtotime()`, which parses this format. Deck's REST API accepts ISO 8601 with an offset when creating a card. |
+| Tools on the host | docker, curl, python3, jq; `psql` inside the database container |
+
+### 17.3 What was done and verified
+
+| Step | Result |
+| --- | --- |
+| Code | `deckbot/` created with `tools/extract_reference.php` from documents 04 and 05 (26 files; the stray `tools/extract_reference.php` in the output was deleted). `appinfo/info.xml` changed: `<author>Sina Shiri</author>`, `<documentation>`, `<bugs>` and `<repository>` point to the GitHub repository; still valid against the app schema. No CRLF in any file. |
+| Local checks | 21 PHP files pass `php -l` (PHP 8.2); hook self-test passes |
+| Repository | `git init -b main`, initial commit `c87c374` pushed to `origin` (HTTPS, credentials through `gh auth git-credential` because no git credential helper was configured). `git config core.hooksPath .githooks` is set in this clone. |
+| Install | `deploy/deploy.sh` → "installed 26 files in /var/www/html/custom_apps/deckbot (owner www-data)" → `occ app:enable deckbot` → "deckbot 0.1.0 enabled". Migration `000100Date20261219000000` recorded in `oc_migrations`; tables `oc_deckbot_tokens`, `oc_deckbot_identities`, `oc_deckbot_actions` exist (empty). `occ app:getpath deckbot` = `/var/www/html/custom_apps/deckbot`. |
+| Smoke row 1 | `GET /index.php/apps/deckbot/api/v1/ping` without token → `401` `{"error":{"code":"missing_token","message":"Send the bot token as \"Authorization: Bearer <token>\".","details":{}}}` in 0.3 s — **A2 proven** (route name → controller class, JSON not HTML) |
+| Smoke row 2 | wrong token → `401` `{"error":{"code":"invalid_token",…}}` |
+| Static assets | `/custom_apps/deckbot/js/deckbot-admin.js` → 200 `text/javascript`; `css/deckbot-admin.css` → 200; `img/app.svg` → 200 `image/svg+xml` |
+| Admin API | `GET /ocs/v2.php/apps/deckbot/api/v1/admin/settings` without login → `401`, OCS meta "Current user is not logged in" (XML, because no `Accept: application/json` was sent) |
+| Log | `nextcloud.log` has no entry with `app = deckbot` |
+| Clean state at the end | **no bot token, Bale ID not linked, no test board, no app password left behind** (the 5 auth tokens of the owner's account are his own browser/desktop/Talk sessions), no leftover files in `/tmp` of the host or the container. The app itself stays installed and enabled on the server. |
+| First attempt failed harmlessly | the first `deploy/deploy.sh` run stopped at `docker cp` ("Could not find the file … in container"): `docker cp` does not create the destination directory inside the container. Fixed in `deploy/install-remote.sh` (flat path `/tmp/deckbot.tar.gz` inside the container). |
+
+Test board and card ids: **none yet** (next session, §17.6).
+
+### 17.4 Decisions for the public repository
+
+| Decision | Why |
+| --- | --- |
+| `.gitignore` += `.secrets/`, `deploy/*.tar.gz`, `docs/RobotTest/` | secrets never in a public repository; `docs/RobotTest/test.php` (chat simulator of an earlier bot, another project) contains the real Bale ids of three named people, two of them third parties. The file stays untouched on disk; the owner can publish a redacted copy if he wants. |
+| `.gitattributes`: `* text=auto eol=lf`, `*.sh text eol=lf` | the machine has `core.autocrlf=true`; the app and the scripts must stay LF because they run on Linux |
+| `.githooks/pre-commit` + `pre-commit-selftest.sh` | refuses commits whose staged content contains a value from `.secrets/server.env` or `Runner/config.php`, or matches a bot-token / private-key / API-key pattern (the documentation placeholder `123456789:` is allowed). Activate once per clone with `git config core.hooksPath .githooks`; self-test with `.githooks/pre-commit-selftest.sh`. A first version of the hook had a false positive (an empty grep pattern matches everything; `git grep -f /dev/stdin` does not work on Windows) — fixed and covered by the self-test. |
+| Kept out of all committed files | server address and login, SSH port, the domain of the installation, the owner's Nextcloud uid and e-mail, his Bale id. The hook enforces it; to publish one of them on purpose, remove it from `collect_values()` in the hook. |
+| Open, for the owner | the repository is **public** (it existed that way). No `LICENSE` file yet although `info.xml` says `agpl` — the owner decides. |
+
+### 17.5 Tooling written in this session
+
+| File | Purpose | State |
+| --- | --- | --- |
+| `deploy/ssh.sh '<command>'` | ssh to the server using `.secrets/server.env`; the password goes through `SSH_ASKPASS` (helper `.secrets/askpass.sh`), never on a command line | used many times |
+| `deploy/sudo.sh '<command>'` | same, as root (`sudo -S`, password on stdin) | used many times; **only for short commands** (§17.7) |
+| `deploy/deploy.sh [--status \| --disable \| --remove]` | local: `php -l` → tar (owner 0, fixed modes) → upload over ssh → `install-remote.sh` → enable or migrate → status + reachability check | used successfully for the installation |
+| `deploy/install-remote.sh` | runs as root on the server: unpacks the archive next to the old folder and swaps it in; `aio` (docker cp + docker exec) or `plain` | used successfully |
+| `deploy/run-remote.sh <script> [args]` | uploads a server-side script to a private `/tmp` folder, runs it as root with `NC_KIND`, `NC_BASE_URL`, `AIO_*`, `NC_*`, `DB_*` in the environment, deletes it afterwards | used for read-only probes |
+| `deploy/smoke/server-part.sh` | server-side helper with the modes `token` (bot token through the admin API + smoke row 22; prints `BOT_TOKEN=…`), `seed` / `unseed` (test board), `foreign-card`, `setting`, `settings`. It mints a temporary app password of the admin with `occ user:auth-tokens:add`, keeps it inside the script and deletes it in an `EXIT` trap. | **UNTESTED — never run.** A first draft had real bugs (a variable name that did not exist, response bodies printed to stderr including the secret, a wrong assumption about the JSON of `user:auth-tokens:list`); they were fixed on paper, the file is marked accordingly. Read it before the first run. |
+| `deploy/server.env.example` | template for `.secrets/server.env` (all keys documented) | — |
+
+### 17.6 Plan for the next session
+
+See §14 and the prompt in §15. In one line: status → bot token (`server-part.sh token`) → link the Bale ID (`occ user:profile`) → rows 3–7 → test board (`seed`, `foreign-card`) → rows 8–17, 19, 23 → fix and mirror → Runner → docs → commit and push.
+
+Rows that are **not** run on this server: 18 (`edit_not_allowed`), 20 (disable account), 21 (disable Deck), 24–27 — they need a second account or would interrupt the live workspace. Report them as "not run".
+
+### 17.7 Lessons of this session
+
+- Never pass a long or nested command inline to `deploy/sudo.sh` or `deploy/ssh.sh`: one such call (python inside sh inside sudo inside ssh) broke apart in the remote shell and executed line fragments as garbage commands. Nothing was damaged, but from now on: scripts go through `deploy/run-remote.sh`.
+- `docker cp` does not create directories inside the container.
+- Port 22 of the server is closed from outside (GitHub on port 22 was reachable, so it was not the local network) — the SSH port is in `.secrets/server.env`. A port scan was started and stopped as soon as the owner gave the port.
+- On Windows git, `git grep -f /dev/stdin` fails, and an empty `-e` pattern matches every line.
+- Values with spaces in `.secrets/server.env` need quotes.
+- `occ user:auth-tokens:list` prints a table by default; `--output=json` gives an array of objects.
+- In Deck's REST API (1.16) a card is created with `POST /index.php/apps/deck/api/v1.0/boards/{b}/stacks/{s}/cards` and the JSON body `title`, `type`, `order`, `description`, `duedate`, `labels` (ids), `users` (`[{"id": uid, "type": 0}]`); the done state is only reachable through Deck's internal route `PUT /index.php/apps/deck/cards/{cardId}/done`; archive through `PUT …/cards/{cardId}/archive`.
+- `tools/run_checks.php` still extracts the code from documents 04/05 into `.build/`; it does not look at `deckbot/`. Optional improvement: let it compare the two (drift check) or let a tool regenerate the code blocks from `deckbot/`.

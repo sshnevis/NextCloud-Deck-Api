@@ -52,14 +52,21 @@ EOF
 
 case "$KIND" in
 aio)
-	docker cp "$ARCHIVE" "$CONTAINER:$ARCHIVE"
-	docker exec -e APPS="$APPS" -e OWNER="$OWNER" -e ARCHIVE="$ARCHIVE" "$CONTAINER" sh -c "$INNER"
+	# docker cp does not create directories inside the container: use a flat path there.
+	INNER_ARCHIVE=/tmp/deckbot.tar.gz
 	;;
 plain)
-	APPS="$APPS" OWNER="$OWNER" ARCHIVE="$ARCHIVE" sh -c "$INNER"
+	INNER_ARCHIVE="$ARCHIVE"
 	;;
 *)
 	echo "install-remote.sh: unknown kind '$KIND' (aio or plain)" >&2
 	exit 1
 	;;
 esac
+
+if [ "$KIND" = "aio" ]; then
+	docker cp "$ARCHIVE" "$CONTAINER:$INNER_ARCHIVE"
+	docker exec -e APPS="$APPS" -e OWNER="$OWNER" -e ARCHIVE="$INNER_ARCHIVE" "$CONTAINER" sh -c "$INNER"
+else
+	APPS="$APPS" OWNER="$OWNER" ARCHIVE="$INNER_ARCHIVE" sh -c "$INNER"
+fi

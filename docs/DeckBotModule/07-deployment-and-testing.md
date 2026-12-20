@@ -2,7 +2,9 @@
 
 This document is the path from the reference code in [04](04-module-implementation.md) and [05](05-admin-settings-page.md) to a running app on a real server: pre-checks, installation, test data, a smoke test matrix for `curl`, a troubleshooting table and the plan for the **Runner** (the local bot test page).
 
-> Nothing in this document has been executed yet. Commands marked *"to confirm"* are expected to exist but were not tried on a server. Expect small corrections and write them back here.
+> **Status 2026-12-20:** the installation (section 2) was executed once on the owner's server — a **Nextcloud All-in-One** installation (Nextcloud 32.0.4, Deck 1.16.3, PHP 8.3, PostgreSQL), done with `deploy/deploy.sh` from the repository root instead of the manual copy. Verified there: the migration creates the three tables, `/ping` answers JSON `401 missing_token` (row 1 and 2), the static assets are served. Everything else in this document — rows 3–23, the Runner, assumptions A3–A12 — is still untested. Details, the All-in-One specifics and the results as they come in are kept in [HANDOFF, section 17](HANDOFF.md#17-third-session-2026-12-20-real-code-repository-first-installation) until they are written back here.
+>
+> Original note: commands marked *"to confirm"* are expected to exist but were not tried on a server. Expect small corrections and write them back here.
 
 ## 1. Pre-checks on the server
 
@@ -25,7 +27,7 @@ This document is the path from the reference code in [04](04-module-implementati
 
 | Step | Action | Verify |
 | --- | --- | --- |
-| 1 | Extract the app from the documents: `cd docs/DeckBotModule && /c/xampp/php/php.exe tools/extract_reference.php F:/NextCloud-Deck-Api/deckbot 04-module-implementation.md 05-admin-settings-page.md` | 26 app files in `deckbot/`; the extra `deckbot/tools/extract_reference.php` is **not** part of the app — delete it |
+| 1 | Extract the app from the documents: `cd docs/DeckBotModule && /c/xampp/php/php.exe tools/extract_reference.php C:/xampp/htdocs/NextCloud-Deck-Api/deckbot 04-module-implementation.md 05-admin-settings-page.md` | 26 app files in `deckbot/`; the extra `deckbot/tools/extract_reference.php` is **not** part of the app — delete it |
 | 2 | Copy the `deckbot` folder to `apps/deckbot/` of the Nextcloud installation; owner = web server user, readable | `ls -la apps/deckbot/appinfo/info.xml` |
 | 3 | `occ app:enable deckbot` | runs the migration → three tables `deckbot_tokens`, `deckbot_identities`, `deckbot_actions` |
 | 4 | `occ migrations:migrate deckbot` *(command name to confirm — A7)* | "nothing to execute" (the migration already ran in step 3) |
@@ -152,7 +154,7 @@ During the whole run watch `nextcloud.log` (filter `app: deckbot`): expected are
 
 **Purpose:** exercise the **real** module API before the bot exists, exactly as a Bale user would — and produce the callback-handling code that the bot later reuses.
 
-**Pattern:** [`docs/RobotTest/test.php`](../RobotTest/test.php) — one standalone PHP page on XAMPP (`http://localhost/NextCloud-Deck-Api/Runner/`), no framework, **no network calls to `tapi.bale.ai`**. Folder: `F:\NextCloud-Deck-Api\Runner\`.
+**Pattern:** [`docs/RobotTest/test.php`](../RobotTest/test.php) — one standalone PHP page on XAMPP (`http://localhost/NextCloud-Deck-Api/Runner/`), no framework, **no network calls to `tapi.bale.ai`**. Folder: `C:\xampp\htdocs\NextCloud-Deck-Api\Runner\`.
 
 | Part | Content |
 | --- | --- |

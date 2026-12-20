@@ -2,7 +2,7 @@
 
 Design and implementation documentation for **`deckbot`**, a small Nextcloud app that exposes a token-protected JSON API on top of the **Deck** app so that a Bale (or Telegram) bot can show a person their cards and let them report a card as **done** or **not done**.
 
-Last updated: 2026-12-19 · Status: documents 01–07 written and reviewed for consistency, implementation not started · Documents are in English by convention.
+Last updated: 2026-12-20 · Status: documents 01–07 written and reviewed for consistency; the app exists as real code in `deckbot/` (source of truth) and is installed and enabled on the owner's server, where only the first checks have run so far — see [HANDOFF, section 17](HANDOFF.md#17-third-session-2026-12-20-real-code-repository-first-installation) · Documents are in English by convention.
 
 **Starting a new session? Read [`HANDOFF.md`](HANDOFF.md) first.** It contains everything the first session found out, the exact state of work, the open questions and a ready-to-use prompt.
 
@@ -35,7 +35,7 @@ Related material in this repository:
 Run all automated checks on the reference code:
 
 ```bash
-cd "F:/NextCloud-Deck-Api/docs/DeckBotModule" && /c/xampp/php/php.exe tools/run_checks.php
+cd "C:/xampp/htdocs/NextCloud-Deck-Api/docs/DeckBotModule" && /c/xampp/php/php.exe tools/run_checks.php
 ```
 
 Current result: **ALL CHECKS PASSED** — 27 files extracted, 22 PHP files pass `php -l` (PHP 8.2), JavaScript syntax OK, `appinfo/info.xml` valid against the Nextcloud app schema, 58 imported framework/Deck classes exist in every supported version, documentation consistency OK (40 links, 9 anchors, 17 error codes, 7 endpoints).
