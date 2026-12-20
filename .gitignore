@@ -1,0 +1,26 @@
+# Reference material (third-party samples cloned into docs/) - not part of this project's source
+docs/NextCloudDeckApiSamples/
+docs/NextCloudModuleSamples/
+
+# Third-party source excerpts and file trees used only to verify facts for the docs (Nextcloud AGPL code).
+# research/README.md itself stays in the repository.
+docs/DeckBotModule/research/*/
+
+# Chat simulator of an earlier bot (another project). It is only a pattern for the Runner and it
+# contains real Bale user ids of named people, so it stays out of this public repository.
+docs/RobotTest/
+
+# Generated output of docs/DeckBotModule/tools (extracted reference code)
+.build/
+
+# Runner (local bot test page): real bot token and captured traffic must never be committed
+Runner/config.php
+Runner/data_test/
+
+# Server credentials for deployment (SSH host/user/password, deploy paths) - kept on the
+# owner's machine only; this repository is public. The folder also carries an .htaccess
+# that forbids web access from the local XAMPP.
+.secrets/
+
+# Deployment archive created by deploy/deploy.sh
+deploy/*.tar.gz

@@ -1,0 +1,85 @@
+# NextCloud Deck API (`deckbot`)
+
+A small [Nextcloud](https://nextcloud.com) app that exposes a **token-protected JSON API** on top of the **Deck** app, so that a **Bale** (or Telegram) bot can show a person their cards and let them report **done** / **not done** — without opening Nextcloud.
+
+```text
+ staff member ── Bale ──> your bot ── HTTPS + JSON ──> deckbot app ──> Deck (boards, cards)
+                                          Bearer <bot token>            │ acts as the
+                                          X-Bale-User-Id: <id>  ──────> │ matched account
+```
+
+| Folder | What it is |
+| --- | --- |
+| [`deckbot/`](deckbot/) | The Nextcloud app. **This folder is the source of truth for the code** — copy it into `custom_apps/` and enable it. No build step, no composer, no npm. |
+| [`docs/DeckBotModule/`](docs/DeckBotModule/README.md) | Design and API documentation: [bot API contract](docs/DeckBotModule/02-bot-api.md), identity mapping, security, deployment and the test matrix. Start with the [README](docs/DeckBotModule/README.md) or the [HANDOFF](docs/DeckBotModule/HANDOFF.md). |
+| [`Runner/`](Runner/) | A local chat-simulator page that calls the real API exactly like the bot will (list → card → done / not done), with an error simulator. |
+| [`deploy/`](deploy/) | Scripts that package the app and install it on a server: a plain Nextcloud or Nextcloud All-in-One (Docker). |
+| [`docs/Bale-Api.md`](docs/Bale-Api.md) | Bale Bot API reference (used for the bot side). |
+
+## How it works
+
+1. An administrator creates a **bot token** in *Settings → Administration → Deck Bot API*. The secret is shown once; only its SHA-256 hash is stored.
+2. Each staff member puts their Bale user id into the profile field **X (formerly Twitter)** (a numeric id passes Nextcloud's validation for that field unchanged).
+3. The bot sends both credentials with every request. The app verifies the token, finds the Nextcloud account for the Bale id and **acts as that account** for the request: everything it reads or writes goes through Deck's own PHP services, so Deck's permissions, activity log and notifications stay intact.
+4. **Done** sets Deck's native done state; **not done** writes a comment in the staff member's name (optional label, optional clearing of the done state).
+
+## The API in one line each
+
+Base URL `https://<cloud>/index.php/apps/deckbot/api/v1`, headers `Authorization: Bearer <token>` and `X-Bale-User-Id: <bale id>`:
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/ping` | Connectivity and versions (no Bale id needed) |
+| `GET` | `/me` | Which Nextcloud account the Bale id is linked to |
+| `GET` | `/cards?status=open\|done\|all&limit=50&offset=0` | Cards assigned to the person |
+| `GET` | `/cards/{cardId}` | One card: description, attachments, comments |
+| `POST` | `/cards/{cardId}/done` | Mark as done (idempotent) |
+| `POST` | `/cards/{cardId}/not-done` | Record "not done" (optional `{"note": "…"}`) |
+| `POST` | `/cards/{cardId}/reopen` | Undo a mistaken "done" |
+
+Every error is JSON: `{ "error": { "code": "identity_not_linked", "message": "…", "details": {} } }`. The full contract, all card fields and all error codes are in [02-bot-api.md](docs/DeckBotModule/02-bot-api.md).
+
+```bash
+BASE="https://cloud.example.com/index.php/apps/deckbot/api/v1"
+curl -s -H "Authorization: Bearer $TOKEN" "$BASE/ping"
+curl -s -H "Authorization: Bearer $TOKEN" -H "X-Bale-User-Id: $BALE_ID" "$BASE/cards?status=open"
+```
+
+## Install
+
+Requirements: Nextcloud 30–33 with the **Deck** app enabled (NC 30 → Deck 1.14, NC 31 → 1.15, NC 32 → 1.16, NC 33 → 1.17), PHP ≥ 8.1.
+
+| Step | Action |
+| --- | --- |
+| 1 | Copy [`deckbot/`](deckbot/) into the custom apps folder (`custom_apps/deckbot/`), owned by the web server user. |
+| 2 | `occ app:enable deckbot` — creates the tables `deckbot_tokens`, `deckbot_identities`, `deckbot_actions`. |
+| 3 | Open *Settings → Administration → Deck Bot API*: adjust the "not done" text, create a token, copy it. |
+| 4 | Each staff member enters their Bale id in *Settings → Personal info → X (formerly Twitter)* (digits only). |
+| 5 | Check: `curl -i https://<cloud>/index.php/apps/deckbot/api/v1/ping` answers `401 {"error":{"code":"missing_token",…}}` — JSON, not an HTML page. |
+
+To deploy from a workstation over SSH, copy [`deploy/server.env.example`](deploy/server.env.example) to `.secrets/server.env`, fill it in and run [`deploy/deploy.sh`](deploy/deploy.sh) (details in the script header). Uninstall: `occ app:disable deckbot` → `occ app:uninstall deckbot`; Deck data is never touched by the app's own tables.
+
+## Test it without the bot: the Runner
+
+Open [`Runner/config.example.php`](Runner/config.example.php), copy it to `Runner/config.php` and fill in the Nextcloud URL, the bot token and your own Bale id. Open `Runner/index.php` on a local PHP server (for example XAMPP: `http://localhost/NextCloud-Deck-Api/Runner/`). The page behaves like the Bale chat — "my tasks", card buttons, **Done** / **Not done** — and shows every request and response (token masked).
+
+## Repository hygiene
+
+- **Never commit secrets.** The repository is public. Real values live in two git-ignored files on your machine only: `.secrets/server.env` (SSH credentials and deploy settings) and `Runner/config.php` (bot token, Bale id).
+- Activate the local pre-commit hook once per clone — it refuses commits that contain a value from those two files, a bot token, a private key or an API key:
+
+  ```bash
+  git config core.hooksPath .githooks
+  ```
+
+- `docs/RobotTest/` (chat simulator of an earlier bot), `docs/NextCloudDeckApiSamples/`, `docs/NextCloudModuleSamples/` and `docs/DeckBotModule/research/*/` are reference material that stays out of the repository (see [`.gitignore`](.gitignore)).
+
+## Status
+
+Reference code designed and source-verified against Nextcloud 30–33 and Deck 1.14–1.17. Server test results, the smoke matrix and everything that the first real installation revealed are in [docs/DeckBotModule/07-deployment-and-testing.md](docs/DeckBotModule/07-deployment-and-testing.md) and the [HANDOFF](docs/DeckBotModule/HANDOFF.md).
+
+The Bale bot itself is a separate program (planned: long polling, Persian texts) that is written against [02-bot-api.md](docs/DeckBotModule/02-bot-api.md).
+
+## Licence
+
+The app declares the GNU AGPL v3 (`<licence>agpl</licence>` in `deckbot/appinfo/info.xml`), like Nextcloud apps usually do.

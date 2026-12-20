@@ -1,0 +1,68 @@
+#!/bin/sh
+#
+# Local pre-commit hook (activate once per clone with:  git config core.hooksPath .githooks).
+#
+# This repository is public, and the machine that works with it keeps real secrets close
+# by: the test server's SSH credentials (.secrets/server.env) and the Runner's bot token
+# and Bale ID (Runner/config.php). Both are git-ignored, but a value could still be
+# pasted into a doc, a script or a log line that gets committed. This hook refuses any
+# commit whose staged content contains one of those values, plus a few generic secret
+# patterns. It prints only the file name and the reason, never the secret itself.
+#
+# Self-test with harmless dummy values:   .githooks/pre-commit-selftest.sh
+
+set -u
+
+# Hooks run from the repository root; "git rev-parse --show-toplevel" covers unusual setups.
+ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+cd "$ROOT" || exit 1
+GIT_DIR="$(git rev-parse --git-dir 2>/dev/null || echo .git)"
+
+fail=0
+report() {
+	# $1 = reason, $2 = file names (one per line)
+	echo "REJECTED by .githooks/pre-commit: $1" >&2
+	printf '%s\n' "$2" | sed 's/^/  in: /' >&2
+	echo "  Unstage the line, replace the value with a placeholder, and commit again." >&2
+	fail=1
+}
+
+STAGED="$(git diff --cached --name-only --diff-filter=ACMR)"
+[ -n "$STAGED" ] || exit 0
+
+# ---- 1. exact values from the local secret files -----------------------------------------------
+# git grep cannot read patterns from stdin on Windows, so they go through a short-lived
+# file inside .git (mode 600, deleted right after). Its content is never printed.
+collect_values() {
+	# The self-test (pre-commit-selftest.sh) injects one harmless dummy value instead.
+	if [ -n "${DECKBOT_HOOK_SELFTEST_VALUES:-}" ]; then
+		printf '%s\n' "$DECKBOT_HOOK_SELFTEST_VALUES"
+		return
+	fi
+	# shellcheck disable=SC1091
+	if [ -f "$ROOT/.secrets/server.env" ]; then
+		. "$ROOT/.secrets/server.env"
+		printf '%s\n' "${SSH_PASSWORD:-}" "${SSH_HOST:-}"
+	fi
+	if [ -f "$ROOT/Runner/config.php" ]; then
+		sed -nE "s/^define\(\s*(['\"])(BOT_TOKEN|TEST_BALE_ID)\1\s*,\s*(['\"])(.+)\3\s*\)\s*;.*\$/\4/p" "$ROOT/Runner/config.php"
+	fi
+}
+
+PATTERNS="$GIT_DIR/deckbot-secret-values.tmp"
+collect_values | awk 'length($0) >= 6' | grep -vE '^(change-me|PASTE-|example|placeholder)' >"$PATTERNS" || true
+if [ -s "$PATTERNS" ]; then
+	chmod 600 "$PATTERNS"
+	hits="$(git grep --cached -l -F -f "$PATTERNS" -- $STAGED 2>/dev/null || true)"
+	[ -z "$hits" ] || report "contains a real credential value (SSH login or Runner secret)" "$hits"
+fi
+rm -f "$PATTERNS"
+
+# ---- 2. generic secret patterns ----------------------------------------------------------------
+# Bale/Telegram bot token ("<numeric id>:<35 characters>"), private keys, GitHub/OpenAI/AWS keys.
+PATTERN='([0-9]{8,10}:[A-Za-z0-9_-]{35})|(BEGIN [A-Z ]*PRIVATE KEY)|(gh[pousr]_[A-Za-z0-9]{30,})|(sk-[A-Za-z0-9]{32,})|(AKIA[0-9A-Z]{16})'
+# The id 123456789 is the placeholder of the official Bale/Telegram documentation (docs/Bale-Api.md).
+hits="$(git grep --cached -n -E "$PATTERN" -- $STAGED 2>/dev/null | grep -vE ':(123456789|1234567890|000000000|111111111|987654321):' | cut -d: -f1 | sort -u)"
+[ -z "$hits" ] || report "matches a secret pattern (bot token, private key, API key)" "$hits"
+
+exit $fail

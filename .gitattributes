@@ -1,0 +1,9 @@
+# Every text file is stored with LF and checked out with LF: the app folder is packaged
+# from Windows workstations and unpacked on Linux servers (Nextcloud/PHP, shell scripts).
+* text=auto eol=lf
+
+# Shell scripts must never get CRLF, whatever the local git configuration says.
+*.sh text eol=lf
+
+# Windows shortcuts and editor droppings are never part of the repository.
+Thumbs.db desktop.ini .DS_Store -text
