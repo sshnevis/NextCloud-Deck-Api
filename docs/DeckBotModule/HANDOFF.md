@@ -3,7 +3,9 @@
 > **For the next working session (AI or human). Read this file first, then the documents it points to.**
 > Written 2026-12-19 at the end of the first session, updated in the second session (same day): documents 00–07 now exist and were reviewed for consistency. §10 is kept as the source of 06 and 07; §16 lists what the second session changed.
 >
-> **Fifth session, 2026-12-20 — read §18.6 first (then the rest of §18 and §17).** Smoke matrix finished as far as one account and the live workspace allow (rows 1–17 owner case, 19, 22, 23 pass; 18, 20, 21, 24–27 not run), no new app defect, **Runner built and walked** (`Runner/index.php`). Next: the bot document (§14 step 7); §15 has the prompt.
+> **Sixth session, 2026-12-20 — read §19 first, then §14 and §15.** A3 and A4 proven by the owner (the admin page renders fully); A10 still open (not tried). The bot was planned with the owner (**webhook on another machine, Persian texts, a note prompt before "Not done", the list refreshed after done**) and **document 08 is written**, with reference PHP code that was run against a mock of the API and a stand-in for Bale (50 + 21 checks). Next: the owner corrects the texts, then the bot is implemented from 08 (§14 steps 7a and 8); §15 has the prompt.
+>
+> **Fifth session, 2026-12-20 — read §18.6 after §19 (then the rest of §18 and §17).** Smoke matrix finished as far as one account and the live workspace allow (rows 1–17 owner case, 19, 22, 23 pass; 18, 20, 21, 24–27 not run), no new app defect, **Runner built and walked** (`Runner/index.php`). Next: the bot document (§14 step 7); §15 has the prompt.
 >
 > **Fourth session, 2026-12-20.** Bot token created, Bale ID linked, test board seeded, smoke rows 1–16, 19 and 22 done; four app defects found and fixed in `deckbot/` (one fix not yet deployed). Stopped by the owner in the middle of step 5 of the plan; §15 has the prompt to continue.
 >
@@ -15,9 +17,10 @@
 | --- | --- |
 | What is being built? | A small Nextcloud app `deckbot` that exposes a token-protected JSON API on top of the **Deck** app, so that a **Bale** bot can show a person their cards and let them report **done / not done**. The bot is a separate PHP program, built later. |
 | How does the bot know who it talks to? | It sends `X-Bale-User-Id` (Bale user id). The app finds the Nextcloud account whose profile field **"X (formerly Twitter)"** contains that number and acts as that account for the request. |
-| Where is the design? | `docs/DeckBotModule/01-overview.md` … `07-deployment-and-testing.md`; API contract in `02-bot-api.md`. |
+| Where is the design? | `docs/DeckBotModule/01-overview.md` … `07-deployment-and-testing.md`; API contract in `02-bot-api.md`; the bot itself (the program on the Bale side) in `08-bale-bot.md`. |
 | Is the code there? | Yes: **`deckbot/` at the repository root is the app** (26 files, extracted from documents 04 and 05; since 2026-12-20 this folder is the source of truth). It is installed and enabled on the owner's server and passed the smoke matrix as far as one account allows (§18). |
-| What is left? | The complete bot document (Bale: polling loop, commands, keyboards, Persian texts, error mapping), then the owner writes the bot; the Runner's `BotLogic.php` is the starting point (§14). |
+| What is left? | The bot. Its document exists (`08-bale-bot.md`); the owner corrects the Persian texts, then the bot is implemented from the reference code of 08 (folder `bot/`) and tested — first in the Runner, then with Bale (§14). Open on the server: A10 ("Open in Deck" was not tried yet). |
+| Where is the bot described? | `docs/DeckBotModule/08-bale-bot.md` — the owner's decisions, webhook and polling, identity rules, the handler, note prompt and double-tap protection, Persian texts, configuration, deployment, test plan, and the reference PHP code. |
 | Where is the prompt for the new session? | §15 at the end of this file. |
 
 ## 1. The task, as the owner described it
@@ -46,7 +49,7 @@ Order the owner wants: **docs for the Nextcloud module → build module → test
 | 1 | Read existing material: `docs/Bale-Api.md`, `docs/RobotTest/test.php`, the six Deck-API sample projects, the three Nextcloud app samples (`bookmarks`, `jalali_calendar`, `shiftsnext`), the owner's own `exiryab_reserve` app | done |
 | 2 | Verify Deck internals in source (Deck 1.14, 1.15, 1.16, 1.17) | done — see §5 |
 | 3 | Verify Nextcloud platform facts in source (NC 30, 31, 32, 33) | done — see §6 |
-| 4 | `.gitignore` for the two sample folders (later extended with `docs/DeckBotModule/research/*/` and `.build/`) | done (folder is **not a git repository yet**; file takes effect after `git init`; `git init` was not run because it was not asked) |
+| 4 | `.gitignore` for the two sample folders (later extended with `docs/DeckBotModule/research/*/` and `.build/`, and in the sixth session with `bot/config.php`, `bot/state/`, `bot/logs/`) | done (folder is **not a git repository yet**; file takes effect after `git init`; `git init` was not run because it was not asked) |
 | 5 | `docs/DeckBotModule/README.md` (index) | done |
 | 6 | `01-overview.md` | done |
 | 7 | `02-bot-api.md` (API contract) | done |
@@ -64,6 +67,9 @@ Order the owner wants: **docs for the Nextcloud module → build module → test
 | 19 | Bot token, Bale ID link, test board | done 2026-12-20 (fourth session) — §18 |
 | 20 | Smoke matrix (document 07) on the server | **done as far as possible** (fifth session) — rows 1–17 (17: owner case), 19, 22, 23 pass; 18, 20, 21, 24–27 and the `staff1` half of 17 **not run** (second account / live workspace) — §18.2, §18.6 |
 | 21 | Runner page | **done** (fifth session) — `Runner/index.php`, `BotLogic.php`, `DeckBotClient.php`; walked with `deploy/smoke/runner-walk.php` — §18.6 |
+| 22 | Owner's browser checks (A3, A4, A10) | **partly** (sixth session) — A3 and A4 **proven** (the admin page renders fully); A10 **open** (not tried) — §18.7, §12 |
+| 23 | Bot planning with the owner | done 2026-12-20 (sixth session) — webhook on another machine; Persian texts proposed by the assistant; note prompt before "Not done"; list refreshed after done — §19.1 |
+| 24 | `08-bale-bot.md` (the bot document) | **done** (sixth session) — its reference code was tested against a mock of the API and a stand-in for Bale (50 + 21 checks); **not** run against Bale — §19.3 |
 
 Mistakes found and fixed by the checks (so you know what kind of errors to expect when the code runs for real):
 
@@ -82,7 +88,8 @@ C:\xampp\htdocs\NextCloud-Deck-Api\        (moved from F:\ on 2026-12-20; git re
 ├── .githooks\                       pre-commit hook that refuses secrets, plus its self-test; activate per clone with
 │                                    git config core.hooksPath .githooks
 ├── .secrets\server.env              LOCAL ONLY, git-ignored: server login, installation settings, owner's account and Bale ID
-├── .build\                          output of tools/run_checks.php (git-ignored)
+├── .build\                          output of tools/run_checks.php (git-ignored); .build\doc08\ = the tested
+│                                    source files of document 08 and their test harness (§19.2)
 ├── deckbot\                         THE APP (26 files) — source of truth since 2026-12-20
 ├── deploy\                          ssh.sh, sudo.sh, deploy.sh, install-remote.sh, run-remote.sh, server.env.example
 │   └── smoke\server-part.sh         server-side helper for token and test data (UNTESTED, §17.5)
@@ -103,6 +110,8 @@ C:\xampp\htdocs\NextCloud-Deck-Api\        (moved from F:\ on 2026-12-20; git re
         ├── 05-admin-settings-page.md     admin OCS controller, section, settings class, template, JS, CSS, icons
         ├── 06-security.md                credentials, attacks, impersonation, obligations, go-live checklist
         ├── 07-deployment-and-testing.md  install, test data, smoke matrix, troubleshooting, Runner plan
+        ├── 08-bale-bot.md               the Bale bot: decisions, webhook and polling, handler, note prompt, Persian texts,
+        │                                reference PHP code (tested against a mock), deployment, test plan
         ├── tools\
         │   ├── extract_reference.php   writes the code blocks of 04/05 into real files
         │   ├── check_imports.php       checks imported OCP\… and OCA\Deck\… classes against the saved file trees
@@ -183,7 +192,7 @@ From the pre-existing `docs/Bale-Api.md` (English translation of the official Ba
 | Fact | Relevance |
 | --- | --- |
 | Base URL `https://tapi.bale.ai/bot<token>/`; file download `…/file/bot<token>/…` | Bot side only; the module never talks to Bale |
-| Updates via **`getUpdates`** (long polling; `offset`, `limit` 1–100, `timeout`) **or** `setWebhook` — never both | `setWebhook` has **only a `url` parameter** (HTTPS, ports 443 or 88) — there is no secret-token parameter, so a webhook endpoint cannot verify that a call really comes from Bale. **Recommendation: long polling.** |
+| Updates via **`getUpdates`** (long polling; `offset`, `limit` 1–100, `timeout`) **or** `setWebhook` — never both | `setWebhook` has **only a `url` parameter** (HTTPS, ports 443 or 88) — there is no secret-token parameter, so a webhook endpoint cannot verify that a call really comes from Bale. **Recommendation: long polling.** **Decided by the owner on 2026-12-20: webhook** — the protections are in [08](08-bale-bot.md) §4.1, the polling loop stays as the fallback (08 §4.2). |
 | An `Update` carries at most one payload: `message`, `edited_message`, `callback_query`, `pre_checkout_query` | |
 | `Message.from.id` / `CallbackQuery.from.id` = user id (64-bit); `chat.id` = chat id (negative for groups); `chat.type` is `private`, `group` or `channel` | `X-Bale-User-Id` must be `from.id`, and only for private chats |
 | `InlineKeyboardButton.callback_data` is **1–64 bytes** | The bot can only encode action + card id (`v321`, `d321`, `n321`) |
@@ -407,13 +416,13 @@ Results on the real server (2026-12-20, §17.3, §18):
 | --- | --- |
 | A1 | **proven** — Nextcloud 32.0.4, Deck 1.16.3 |
 | A2 | **proven** — `/ping` answers JSON `401 missing_token`, not an HTML page |
-| A3, A4 | open — the admin page was not opened in a browser yet (the admin API itself works: row 22) |
+| A3, A4 | **proven** (sixth session, 2026-12-20) — the owner opened Settings → Administration → Deck Bot API: the page renders fully (section, fields and token list, no "Deck app is not enabled" warning, no error), so the plain `js/deckbot-admin.js` loads without a build step and the page calls the right URLs |
 | A5 | **proven** (row 23) — the cookies of a bot API response, replayed without the Bearer header, give `401 missing_token` on `/me` and `401` (OCS status 997, not logged in) on the core endpoint `/ocs/v2.php/cloud/user` |
 | A6 | open |
 | A7 | **disproven, first half** — `occ migrations:migrate` does **not exist** on NC 32 (only `migrations:preview`; the other `migrations:*` commands are debug-only). `occ app:enable` runs the migration; an update with a new migration needs a higher `<version>` in `info.xml` and then `occ upgrade`. Second half (`app:uninstall` and the tables) still open — not tried on the live server. |
 | A8 | open (needs `getUpdates` with a real account; the owner's id has 10 digits) |
 | A9 | **holds** for the owner's account — `/cards?status=all` across his boards never threw |
-| A10 | **format known** — `getRedirectUrlForCard()` returns `<base>/apps/deck/card/<id>` (no `index.php/`, because this server has pretty URLs); opening it in a logged-in browser is still to be confirmed by the owner |
+| A10 | **format known** — `getRedirectUrlForCard()` returns `<base>/apps/deck/card/<id>` (no `index.php/`, because this server has pretty URLs); opening it in a logged-in browser is **still open** — asked again in the sixth session, the owner had not tried it yet (step 6a in §14) |
 | A11 | **proven** (row 13) — no login notification; the only new notifications of the owner were `app_token_created` from the temporary app passwords of `server-part.sh` |
 | A12 | not run (row 27) |
 
@@ -458,18 +467,24 @@ Additional questions that came up during the work:
 | Q10 | Which language/stack for the bot and the Runner — PHP on XAMPP like `docs/RobotTest/test.php` (assumed), or something else? |
 | Q11 | Should cards assigned through a **circle** count as "mine" (needs extra work), and should cards without assignee on the user's own boards be included? |
 
-Answered by the owner on 2026-12-20: **all defaults are okay** (Q2–Q8, Q11). **Q1:** the server runs Nextcloud 32.0.4 with Deck 1.16.3. **Q9:** the source lives in `deckbot/` at the repository root and is deployed with `deploy/deploy.sh` over SSH (root, then `docker exec … occ`). **Q10:** PHP on XAMPP, for the Runner and later the bot. The real values behind the test identity (server, Nextcloud account, Bale ID) are in the local, git-ignored `.secrets/server.env`.
+Answered by the owner on 2026-12-20: **all defaults are okay** (Q2–Q8, Q11). **Q1:** the server runs Nextcloud 32.0.4 with Deck 1.16.3. **Q9:** the source lives in `deckbot/` at the repository root and is deployed with `deploy/deploy.sh` over SSH (root, then `docker exec … occ`). **Q10:** PHP on XAMPP, for the Runner and later the bot. $0
+
+Changed by the owner on 2026-12-20 (sixth session): **Q7 → webhook** (08 §4.1; long polling remains the documented fallback, 08 §4.2). **Q10 → the bot runs in PHP (≥ 8.1) on another machine** than Nextcloud; the Runner stays on XAMPP. New decisions: the texts are **Persian** (proposed in 08 §9 and §10, to be corrected by the owner); **"Not done" asks for a note first** (08 §8); the **card list is refreshed after done / not done / reopen** (08 §9.2).
 
 ## 14. Next steps
 
-Updated 2026-12-20 (fifth session). Steps 1–6 are done: token, Bale link, test board (fourth session), rest of the smoke matrix and the Runner (fifth session, §18.6).
+Updated 2026-12-20 (sixth session). Done: token, Bale link, test board (fourth session), the smoke matrix as far as possible and the Runner (fifth session), the bot document (sixth).
 
 | Step | What | Done when |
 | --- | --- | --- |
-| 6a | Owner: open the Runner in the browser (`http://localhost/NextCloud-Deck-Api/Runner/`), click through once, press "Open in Deck" (A10), open Settings → Administration → Deck Bot API once (A3, A4) | owner confirms |
+| 6a | Owner: press **"Open in Deck"** in the Runner (A10). The admin page (A3, A4) is proven. | the card opens in the browser |
 | 6b | Optional, only with the owner's consent: a second test account (rows 17 `staff1` half, 18, 24, 27) — on a test instance rather than the live workspace | rows green or consciously skipped |
-| 7 | Write the complete bot documentation (`docs/DeckBotModule/08-bale-bot.md` or similar): `getUpdates` loop and offset handling, private chats only, commands, inline keyboards and `callback_data` (as in `Runner/BotLogic.php`), `answerCallbackQuery`, `editMessageText`, Persian texts for every `error.code`, double-tap protection for not-done, a note prompt, configuration and deployment | owner has the bot document |
-| 8 | Owner writes the bot (PHP), reusing `Runner/DeckBotClient.php` and `Runner/BotLogic.php` | bot answers in Bale |
+| 7 | Bot documentation `docs/DeckBotModule/08-bale-bot.md` | **done** (sixth session, §19) |
+| 7a | Owner: read 08 and **correct the Persian texts** (§9.1 command words, §9.3 screens, §10 errors); decide the allow-list and the admin Bale id (`ALLOWED_BALE_IDS`, `ADMIN_BALE_IDS`), the bot machine, its PHP and its domain for the webhook | owner confirms |
+| 8 | Implement the bot from 08: folder `bot/` with the code blocks of 08 (`config.example.php`, `src/webhook.php`, `src/common.php`, `src/Handler.php`, `src/BaleClient.php`, `src/State.php`, `src/Log.php`, `bin/poll.php`); the delta of 08 §9.2 and the Persian texts into `Runner/BotLogic.php` — **`callback_data` unchanged**; `php -l` on everything | `bot/` lints; the code blocks of 08 and the files in `bot/` are identical |
+| 8a | Test without Bale: re-run the harness of `.build/doc08` against `bot/`; then test plan **phase 1** (08 §12.2) in the Runner against the real API — **test board only** | all green, with the corrected texts |
+| 8b | Bot machine: nginx + PHP-FPM, `config.php` outside the web root, certificate; `getMe`, `deleteWebhook`, `setWebhook` (08 §11.3) | `curl` gives 404 on other paths and 200 on the secret path |
+| 8c | Test plan **phase 2** (08 §12.3) with the owner's own Bale account; write the answers to the open points B1–B5 (08 §13) back into 08 | owner confirms |
 | 9 | Phase 3 hardening (approval of Bale IDs, audit log, Telegram) — 01 §9 | — |
 
 Things to keep in mind for the coding phase:
@@ -482,25 +497,26 @@ Things to keep in mind for the coding phase:
 
 ## 15. Prompt for the new session
 
-Copy everything inside the block and send it as the first message (written 2026-12-20 at the end of the fifth session; it contains no secret — the values are read from `.secrets/server.env` and `Runner/config.php` on the owner's machine):
+Copy everything inside the block and send it as the first message (written 2026-12-20 at the end of the sixth session; it contains no secret — the values are read from `.secrets/server.env` and `Runner/config.php` on the owner's machine):
 
 ```text
 Read these files first, completely, before doing anything else:
-1) C:\xampp\htdocs\NextCloud-Deck-Api\docs\DeckBotModule\HANDOFF.md   (section 18.6 = last session, section 14 = next steps, section 15 = this prompt)
-2) C:\xampp\htdocs\NextCloud-Deck-Api\README.md
+1) C:\xampp\htdocs\NextCloud-Deck-Api\docs\DeckBotModule\HANDOFF.md   (section 19 = last session, section 14 = next steps, section 15 = this prompt)
+2) C:\xampp\htdocs\NextCloud-Deck-Api\docs\DeckBotModule\08-bale-bot.md   (the bot document: every PHP block in it is the content of a file)
+3) C:\xampp\htdocs\NextCloud-Deck-Api\README.md
 Then read 02-bot-api.md and 07-deployment-and-testing.md (section 6) in docs\DeckBotModule, docs\Bale-Api.md, and Runner\BotLogic.php, Runner\DeckBotClient.php and Runner\index.php.
 
-Context: "deckbot" is a Nextcloud app with a token-protected JSON API on top of Deck for a Bale bot. It is installed on my LIVE company server (Nextcloud All-in-One 32.0.4, Deck 1.16.3) and passed the smoke matrix as far as one account allows. The Runner (local chat simulator, http://localhost/NextCloud-Deck-Api/Runner/) calls the real API; its BotLogic.php holds the conversation and callback_data logic the bot should reuse. Test board "DeckBot test" (board 27, cards A-F = 506-511, foreign card G = 1). Repository: https://github.com/sshnevis/NextCloud-Deck-Api (PUBLIC - never commit secrets).
+Context: "deckbot" is a Nextcloud app with a token-protected JSON API on top of Deck for a Bale bot. It is installed on my LIVE company server (Nextcloud All-in-One 32.0.4, Deck 1.16.3) and passed the smoke matrix as far as one account allows. The Runner (local chat simulator, http://localhost/NextCloud-Deck-Api/Runner/) calls the real API. Test board "DeckBot test" (board 27, cards A-F = 506-511, foreign card G = 1). The bot document 08 exists: I decided webhook on another machine, Persian texts, a note prompt before "Not done" and a refreshed list after done; its reference PHP code was tested against a mock API (50 + 21 checks, harness in .build\doc08 - git-ignored, disposable). The bot itself is NOT implemented yet. Repository: https://github.com/sshnevis/NextCloud-Deck-Api (PUBLIC - never commit secrets).
 
-Rules: answer in English even when I write Persian; documentation and code comments in English; every file stays inside C:\xampp\htdocs\NextCloud-Deck-Api; never print or commit the server login, the address of my installation, my account, my Bale ID or the bot token (read them from .secrets\server.env and Runner\config.php; use deploy/smoke/local.sh and deploy/smoke/api.php, which mask them); the server is our live workspace: write only on the test board, never touch real cards, never create or disable users, never disable Deck; do not modify docs\NextCloudDeckApiSamples or docs\NextCloudModuleSamples; docs\RobotTest stays out of the repository. The shell is PowerShell: run sh scripts with & "C:\Program Files\Git\bin\bash.exe" -c '...' and never put double quotes inside that string (PowerShell 5.1 strips them) - use doubled single quotes, or a file for JSON bodies.
+Rules: answer in English even when I write Persian; documentation and code comments in English; every file stays inside C:\xampp\htdocs\NextCloud-Deck-Api; never print or commit the server login, the address of my installation, my account, my Bale ID or any token (read them from .secrets\server.env and Runner\config.php; use deploy/smoke/local.sh and deploy/smoke/api.php, which mask them); the server is our live workspace: write only on the test board, never touch real cards, never create or disable users, never disable Deck; do not modify docs\NextCloudDeckApiSamples or docs\NextCloudModuleSamples; docs\RobotTest stays out of the repository. The shell is PowerShell: run sh scripts with & "C:\Program Files\Git\bin\bash.exe" -c '...' and never put double quotes inside that string (PowerShell 5.1 strips them) - use doubled single quotes, or a file for JSON bodies.
 
 Do the following, in this order, and report after each step:
-1. Ask me what I saw when I clicked through the Runner and pressed "Open in Deck" (A10), and whether the admin page Settings -> Administration -> Deck Bot API renders (A3, A4); write the answers into HANDOFF sections 12 and 18.
-2. Plan the bot with me (AskQuestion): PHP version and hosting of the bot, long polling (recommended) vs webhook, the Persian texts (or let you propose them), whether "Not done" asks for a note first, whether the card list should refresh after done.
-3. Write docs\DeckBotModule\08-bale-bot.md: architecture, getUpdates loop with offset and error back-off, private chats only (from.id, never chat.id), commands, inline keyboards and callback_data exactly as in Runner\BotLogic.php, answerCallbackQuery after every press, editMessageText instead of new messages, double-tap protection for not-done, Persian text for every error.code of 02 section 5, Bale Markdown neutralisation and the 4096 UTF-16 limit, configuration (token, base URL, bot token of Bale - all outside the repository), logging, deployment and a test plan with the Runner. Link it from docs\DeckBotModule\README.md and the main README.md.
-4. Run cd docs/DeckBotModule && /c/xampp/php/php.exe tools/run_checks.php, update HANDOFF (sections 0, 3, 14, 15, new section 19), commit and push.
+1. Ask me (AskQuestion): whether I corrected the Persian texts of 08 (sections 9 and 10) and where my corrections are; which machine, PHP version and domain will host the bot; which Bale ids go into the allow-list and which is the administrator's; whether I pressed "Open in Deck" (A10). Write the answers into HANDOFF sections 12 and 20.
+2. Implement the bot exactly as 08 describes: create bot/ from the code blocks of 08 (config.example.php, src/*.php, bin/poll.php); apply the delta of 08 section 9.2 and the Persian texts (9.1, 9.3, 10) to Runner\BotLogic.php; keep callback_data exactly as it is; do not create bot/config.php with real values and never print a token. php -l on every file.
+3. Test without Bale: run the harness in .build\doc08 against the new files (test.php and e2e.sh must pass), then phase 1 of the test plan (08 section 12.2) in the Runner against the real API - test board only. Report every check with its real result.
+4. Run cd docs/DeckBotModule && /c/xampp/php/php.exe tools/run_checks.php, update HANDOFF (sections 0, 3, 14, 15, new section 20), commit and push.
+5. Stop here and tell me what I have to prepare on the bot machine for phase 2 (Bale). Do not call tapi.bale.ai.
 ```
-
 ## 17. Third session (2026-12-20): real code, repository, first installation
 
 Written when the owner stopped the session ("summarise, save everything, give me a prompt for a new session"). This section is the complete state after that session; sections 0, 3, 4, 11–15 were updated to match.
@@ -618,7 +634,7 @@ Stopped by the owner in the middle of step 5 of the plan ("save, commit, push, g
 | 8 | pass after defect 3 (re-run in the fifth session: B overdue first, then A and C) — the right three cards (cross-checked with SQL, `server-part.sh assigned`), `dueState` correct, `canEdit: true`, F absent |
 | 9 | pass — done: 253, 325, 509; all: 7 cards incl. E (`archived`), F absent; `limit=1` keeps `total=3` |
 | 10 | pass — `400 invalid_request` |
-| 11 | pass after defect 4 (re-run in the fifth session: `assignedUsers[].displayName` filled). `url` = `<base>/apps/deck/card/506` (no `index.php`; pretty URLs on this server) — A10: opening it in a browser still to be confirmed by the owner. `attachments: []`; comments newest first. |
+| 11 | pass after defect 4 (re-run in the fifth session: `assignedUsers[].displayName` filled). `url` = `<base>/apps/deck/card/506` (no `index.php`; pretty URLs on this server) — A10: opening it in a browser is still open (§18.7). `attachments: []`; comments newest first. |
 | 12 | pass — card 1 and 999999999 both `404 card_not_found` (bodies differ only in `details.cardId`) |
 | 13, 14 | pass — `changed: true`/`status: done`, then `changed: false`. Fifth session: Deck activity of card 506 has exactly one `card_update_done` by the owner's account (row 14 added none); no login notification (A11). |
 | 15 | pass — reopen `changed: true`, then `false` |
@@ -692,3 +708,73 @@ Lessons:
 - XAMPP's Apache (Apache Lounge 2.4.58 with OpenSSL 3.1.3) cannot load PHP 8.2.35's `php_curl.dll`: "Unable to load dynamic library 'curl' … The specified procedure could not be found" in `apache/logs/error.log` — Apache's older libcrypto/libssl are loaded first. The PHP CLI is not affected. Putting `C:\xampp\php` on Apache's PATH does not help. Hence the stream fallback in `DeckBotClient`; the fix on the machine would be to replace `libcrypto-3-x64.dll` / `libssl-3-x64.dll` in `C:\xampp\apache\bin` by PHP's copies (not done — outside the project).
 - After a PC restart Apache is not running; start it from the XAMPP control panel (or `C:\xampp\apache\bin\httpd.exe`).
 - Test tools added: `api.php --data-file=<file>`, `server-part.sh activity <card id>` and `notifications <uid> [minutes]` (read-only), `local.sh mask` also masks the Bale display name and username.
+
+### 18.7 The owner's browser checks (sixth session, 2026-12-20)
+
+Step 6a of §14, asked at the start of the sixth session:
+
+| Check | Answer | Consequence |
+| --- | --- | --- |
+| Runner → card → **"Open in Deck"** (A10) | the owner **had not tried it** | A10 stays **open**: the URL format is known (`<base>/apps/deck/card/<id>`), opening it in a logged-in browser is unconfirmed. Try it once: it is the same link the bot shows as the "Open in Deck" button |
+| Settings → Administration → **Deck Bot API** (A3, A4) | **renders fully** | A3 **proven** (`Util::addScript` loads the plain JS without a build step), A4 **proven** (the page's OCS calls reach the right absolute URL) — §12 |
+
+A6 (administrators editing another user's profile field), A8 (Bale id length), A12 and the second half of A7 remain open; none of them blocks the bot document.
+
+## 19. Sixth session (2026-12-20): browser checks, bot planning, the bot document
+
+No deploy, no call to the live server and no call to Bale in this session: everything was tested against a local mock. The server and the test board are as described in §18.1.
+
+### 19.1 What the owner answered
+
+| Question | Answer | Written to |
+| --- | --- | --- |
+| "Open in Deck" in the Runner (A10) | **had not tried it** | open — §12, §18.7 |
+| Admin page Settings → Administration → Deck Bot API (A3, A4) | **renders fully** | **proven** — §12, §18.7 |
+| Where does the bot run, which PHP? | **another machine** than Nextcloud (PHP not named; 08 assumes ≥ 8.1) | §13, 08 §11 |
+| How does the bot get updates? | **webhook** (changed the earlier default "polling") | §13, 08 §4.1 |
+| Who writes the Persian texts? | the assistant proposes them; the owner corrects them | 08 §9, §10 |
+| Should "Not done" ask for a note first? | **yes** | 08 §8 |
+| Should the card list refresh after done? | **yes** (after done / not done / reopen) | 08 §9.2 |
+
+### 19.2 What was produced
+
+| File | Content |
+| --- | --- |
+| `docs/DeckBotModule/08-bale-bot.md` | the bot document, 14 sections: what the bot is; architecture; identity rules; webhook (chosen) and the polling loop with offset and error back-off (fallback); handling one update; talking to Bale (`answerCallbackQuery` first, `editMessageText`, Markdown neutralisation, the 4096 UTF-16 limit); screens, keyboards and `callback_data` exactly as in the Runner; the note prompt and six layers against a double "not done"; commands, the changes to `BotLogic.php` (delta), all Persian texts, dates; every error in Persian; configuration, logging, deployment (nginx, PHP-FPM, systemd, logrotate); the test plan in two phases; unverified facts about Bale; a go-live checklist |
+| `docs/DeckBotModule/README.md`, `README.md` | link to 08; note that 08 is current where it disagrees with the "long polling" recommendation of 01/06/07 |
+| `.gitignore` | `bot/config.php`, `bot/state/`, `bot/logs/` (before the folder exists) |
+| `.build/doc08/` (git-ignored, disposable) | the **source files** of 08's code blocks: `config.example.php`, `src/{webhook,common,Handler,BaleClient,State,Log}.php`, `bin/poll.php`, `src/BotLogic.php` (= the Runner's file with the delta between `// <<docs:botlogic-delta` … `// >>docs:botlogic-delta`), `src/DeckBotClient.php` (copy); the **harness**: `mock-api.php` (mock of the deckbot API, file-backed state), `test.php` (handler), `e2e.sh` + `public/index.php` (webhook endpoint and poller); `08.template.md` + `gen.php` (document ← files), `extract.php` + `assemble.php` (files ← document) |
+
+The document is **generated**: after a change to one of the source files run `php gen.php` in `.build/doc08`; the code blocks of 08 are then the tested files again. Edit the prose in `08.template.md`, not in `08-bale-bot.md`.
+
+### 19.3 How the reference code was verified (2026-12-20, PHP 8.2.35)
+
+Procedure: source files → `gen.php` → 08 → `extract.php` + `assemble.php` → a fresh folder with **only what the document contains** → both harnesses there. The extracted files are byte-identical to the tested ones (`BotLogic.php` apart from one blank line).
+
+| Harness | Checks | Covers |
+| --- | --- | --- |
+| `test.php` — handler against the mock API and a fake Bale | **50 pass** | non-private / malformed updates cause no Bale call; identity from `from.id` only; `update_id` de-duplication; `answerCallbackQuery` first; `editMessageText` on the same message; note prompt (pending state, double tap, note, skip, cancel, other card, non-text message, expiry, cooldown); done / reopen; refreshed list with and without the done card, empty list; error code in the reply; `sendMessage` fallback; allow-list; admin alert once; note cleaned and cut to 1000; word normalisation; Markdown neutralisation; UTF-16 truncation; `BaleClient` (JSON, `null` left out, failure envelope) |
+| `e2e.sh` — `webhook.php` and `poll.php` through two `php -S` servers | **21 pass** | 404 on other paths and on GET; 200 on garbage and on an oversized body; group message handled by nobody; no Bale id in the log; no failed Bale call; poller: second instance refused, offset = last id + 1, restart handles nothing again, back-off 1 s / 2 s, `retry_after` 3 s honoured |
+
+Both runs were repeated once without cleaning anything, with the same result. `tools/run_checks.php`: ALL CHECKS PASSED (54 links, 16 anchors, 17 error codes, 7 endpoints).
+
+**Not verified:** everything that needs the real Bale servers or clients (08 §13, points B1–B10), the nginx / PHP-FPM setup of 08 §11.3, the `intl` branch of `faDate()`, the `pcntl` signal handling of the poller, and `fastcgi_finish_request()` (does not exist under `php -S`).
+
+### 19.4 Findings and lessons
+
+- The **first version of 08 was unusable**: written straight into the file, it ended in drafting notes and a half-finished handler. It was discarded. Lesson: build the code as real files, test them, then generate the document from them.
+- A bug that only running could find: `webhook.php` and `poll.php` did `require __DIR__ . '/Log.php'` and then `common.php` `require`d the same file again → `Cannot declare class Log` fatal on every request. `php -l` was clean. Fixed with `require_once`. Found by the end-to-end run, not by linting.
+- Most failures during the session were in the **harness**, not in the code: a mock without state (PHP's built-in server keeps nothing between requests), a `??` that swallowed a `NULL` note, expectations one keyboard level too shallow, wrong arithmetic in a count, a mock reading the wrong path segment, a script counting log lines after deleting the log. One of them was announced as "something real" before it was checked. Lesson: print the actual value before touching the code, and say "found" only after that.
+- Persian words must be compared after normalising: half-space (ZWNJ) removed, Arabic letter forms turned into Persian (`ي` → `ی`, `ك` → `ک`), spaces collapsed — `Handler::word()` in 08. The commands in `BotLogic::handleText()` need the same rule.
+- `exit("message")` exits with code **0**: a following `&&` chain continues. Scripts that must stop use `fwrite(STDERR, …); exit(1)`.
+- On Windows the poller is stopped for the test with `php -d max_execution_time=N`; the "Maximum execution time exceeded" lines in that output are expected.
+- A folder that is the working directory of the session or of a running `php -S` cannot be removed ("Device or resource busy").
+- The Bash tool here is Git Bash (not PowerShell): heredocs worked, but anchored replacement scripts written with the Write tool were the reliable way to patch several places.
+
+### 19.5 Open points for the owner
+
+1. **Correct the Persian texts** of 08 (§9.1 commands, §9.3 screens, §10 errors) — they are proposals.
+2. **The bot machine:** which host, which PHP (≥ 8.1, with `curl` and `mbstring`), which domain with a valid certificate for the webhook (port 443 or 88).
+3. **Allow-list and admin:** which Bale ids may use the bot (`ALLOWED_BALE_IDS`; recommended for the company), which Bale id gets the configuration alerts (`ADMIN_BALE_IDS`).
+4. **A10:** press "Open in Deck" in the Runner once.
+5. Optional: when the bot is implemented, move the harness from `.build/doc08` into the repository (for example `bot/tests/`), because `.build/` is disposable — it is the only way to repeat the 71 checks.

@@ -24,3 +24,10 @@ Runner/data_test/
 
 # Deployment archive created by deploy/deploy.sh
 deploy/*.tar.gz
+
+# Bale bot (bot/ does not exist yet; it is written when the bot is implemented - 08-bale-bot.md).
+# Its config.php holds the deckbot token, the Bale bot token and the webhook path; state/ and logs/
+# hold per-user data. On the bot machine all three live outside the web root.
+bot/config.php
+bot/state/
+bot/logs/
