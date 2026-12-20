@@ -48,9 +48,9 @@ jobs:
           set -e
           curl -fsSL "https://download.nextcloud.com/server/releases/nextcloud-32.0.4.zip" -o /tmp/nc.zip
           unzip -q /tmp/nc.zip -d /tmp
-          curl -fsSL "https://github.com/nextcloud/deck/releases/download/v1.16.3/deck-1.16.3.tar.gz" -o /tmp/deck.tar.gz
+          curl -fsSL "https://github.com/nextcloud/deck/archive/refs/tags/v1.16.3.tar.gz" -o /tmp/deck.tar.gz
           tar -xzf /tmp/deck.tar.gz -C /tmp
-          php ci/check-imports.php /tmp/nextcloud /tmp/deck lib
+          php ci/check-imports.php /tmp/nextcloud /tmp/deck-1.16.3 lib
 
   js:
     name: JavaScript
