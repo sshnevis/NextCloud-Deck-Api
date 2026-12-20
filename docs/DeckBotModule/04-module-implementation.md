@@ -91,7 +91,7 @@ A small JSON API on top of the Nextcloud Deck app, designed for chat bots.
 - The messenger id is matched to a Nextcloud account through the profile field "X (formerly Twitter)".
 - The bot can then list that person's assigned cards, read a card, and report it as done or not done.
     ]]></description>
-    <version>0.1.1</version>
+    <version>0.1.2</version>
     <licence>agpl</licence>
     <author>Your Name</author>
     <namespace>Deckbot</namespace>
@@ -328,6 +328,7 @@ Settings are stored with `IConfig::getAppValue()/setAppValue()` (table `oc_appco
 | `not_done_label_title` | *(empty)* | Label to attach on "not done"; empty switches it off |
 | `not_done_label_color` | `CC0000` | Label color, 6 hex digits |
 | `not_done_clear_done` | `1` | Also remove the done timestamp when "not done" is reported |
+| `notifier_url_template` | *(empty)* | Webservice of the bot that sends a message to a Bale user; must contain `{bale_id}` and `{text}` (replaced URL-encoded by `SettingsService::notifierUrl()`); empty = off. Nothing sends yet (seventh session); the owner decides the use |
 
 #### `lib/Service/SettingsService.php`
 
@@ -346,12 +347,14 @@ class SettingsService {
 	public const KEY_NOT_DONE_LABEL_TITLE = 'not_done_label_title';
 	public const KEY_NOT_DONE_LABEL_COLOR = 'not_done_label_color';
 	public const KEY_NOT_DONE_CLEAR_DONE = 'not_done_clear_done';
+	public const KEY_NOTIFIER_URL = 'notifier_url_template';
 
 	public const DEFAULTS = [
 		self::KEY_NOT_DONE_COMMENT => '❌ Reported as **not done** via {provider} by {user} on {datetime} UTC.',
 		self::KEY_NOT_DONE_LABEL_TITLE => '',
 		self::KEY_NOT_DONE_LABEL_COLOR => 'CC0000',
 		self::KEY_NOT_DONE_CLEAR_DONE => '1',
+		self::KEY_NOTIFIER_URL => '',
 	];
 
 	public function __construct(
@@ -384,6 +387,16 @@ class SettingsService {
 			throw new BotApiException('invalid_request', 'The label color must be 6 hex digits, for example CC0000.', 400);
 		}
 
+		// The webservice of the bot that sends a message to a Bale user; {bale_id} and {text} are replaced per message.
+		$notifierUrl = trim((string)($input[self::KEY_NOTIFIER_URL] ?? ''));
+		if ($notifierUrl !== '' && ($notifierUrl !== trim((string)preg_replace('/[ -]/u', '', $notifierUrl))
+			|| !preg_match('~^https?://[^\s/{]+~i', $notifierUrl)
+			|| mb_strlen($notifierUrl) > 2000
+			|| strpos($notifierUrl, '{bale_id}') === false
+			|| strpos($notifierUrl, '{text}') === false)) {
+			throw new BotApiException('invalid_request', 'The webservice URL must be empty or an http(s) URL of at most 2000 characters that contains {bale_id} and {text}.', 400);
+		}
+
 		$this->config->setAppValue(Application::APP_ID, self::KEY_NOT_DONE_COMMENT, $comment);
 		$this->config->setAppValue(Application::APP_ID, self::KEY_NOT_DONE_LABEL_TITLE, $labelTitle);
 		$this->config->setAppValue(Application::APP_ID, self::KEY_NOT_DONE_LABEL_COLOR, $labelColor);
@@ -393,7 +406,18 @@ class SettingsService {
 			self::toBool($input[self::KEY_NOT_DONE_CLEAR_DONE] ?? '1') ? '1' : '0',
 		);
 
+		$this->config->setAppValue(Application::APP_ID, self::KEY_NOTIFIER_URL, $notifierUrl);
+
 		return $this->getAll();
+	}
+
+	/** The webservice URL for one message, or null when no webservice is configured. Both values are URL-encoded. */
+	public function notifierUrl(string $baleId, string $text): ?string {
+		$template = $this->get(self::KEY_NOTIFIER_URL);
+		if ($template === '') {
+			return null;
+		}
+		return str_replace(['{bale_id}', '{text}'], [rawurlencode($baleId), rawurlencode($text)], $template);
 	}
 
 	/** @return array<string, string> */

@@ -102,13 +102,14 @@ class AdminApiController extends OCSController {
 		]);
 	}
 
-	public function updateSettings($notDoneCommentTemplate, $notDoneLabelTitle, $notDoneLabelColor, $notDoneClearDone): DataResponse {
+	public function updateSettings($notDoneCommentTemplate, $notDoneLabelTitle, $notDoneLabelColor, $notDoneClearDone, $notifierUrl): DataResponse {
 		try {
 			$settings = $this->settings->update([
 				SettingsService::KEY_NOT_DONE_COMMENT => $notDoneCommentTemplate,
 				SettingsService::KEY_NOT_DONE_LABEL_TITLE => $notDoneLabelTitle,
 				SettingsService::KEY_NOT_DONE_LABEL_COLOR => $notDoneLabelColor,
 				SettingsService::KEY_NOT_DONE_CLEAR_DONE => $notDoneClearDone,
+				SettingsService::KEY_NOTIFIER_URL => $notifierUrl,
 			]);
 		} catch (BotApiException $e) {
 			return new DataResponse(['message' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
@@ -344,6 +345,7 @@ No frameworks, no build step. It reads the endpoint URLs from the `data-endpoint
 	let labelTitleInput;
 	let labelColorInput;
 	let clearDoneInput;
+	let notifierUrlInput;
 
 	function renderSettings() {
 		const s = state.settings;
@@ -351,6 +353,7 @@ No frameworks, no build step. It reads the endpoint URLs from the `data-endpoint
 		labelTitleInput = el('input', { id: 'deckbot-label-title', class: 'deckbot-input', type: 'text', value: s.not_done_label_title, placeholder: 'empty = no label' });
 		labelColorInput = el('input', { id: 'deckbot-label-color', type: 'color', value: '#' + (s.not_done_label_color || 'CC0000') });
 		clearDoneInput = el('input', { id: 'deckbot-clear-done', type: 'checkbox', checked: s.not_done_clear_done === '1' });
+		notifierUrlInput = el('input', { id: 'deckbot-notifier-url', class: 'deckbot-input', type: 'url', value: s.notifier_url_template, placeholder: 'https://…/webservice.php?bale_id={bale_id}&text={text}' });
 
 		settingsBox.replaceChildren(
 			el('h3', { text: '"Not done" reports' }),
@@ -364,6 +367,8 @@ No frameworks, no build step. It reads the endpoint URLs from the `data-endpoint
 				clearDoneInput,
 				el('label', { for: 'deckbot-clear-done', text: 'Also clear the done state of the card' }),
 			]),
+			el('label', { for: 'deckbot-notifier-url', class: 'deckbot-label', text: 'Webservice of the bot that sends a message to a Bale user (empty = off). Placeholders: {bale_id}, {text}' }),
+			notifierUrlInput,
 			el('button', { class: 'button primary', onclick: saveSettings, text: 'Save' }),
 			settingsStatus,
 		);
@@ -379,6 +384,7 @@ No frameworks, no build step. It reads the endpoint URLs from the `data-endpoint
 					notDoneLabelTitle: labelTitleInput.value.trim(),
 					notDoneLabelColor: labelColorInput.value.replace('#', ''),
 					notDoneClearDone: clearDoneInput.checked ? '1' : '0',
+					notifierUrl: notifierUrlInput.value.trim(),
 				}),
 			});
 			state.settings = data.settings;

@@ -17,7 +17,7 @@
 #   server-part.sh setting      <key> <value>              store one app setting with occ (empty value
 #                                                          = back to the default); keys: not_done_label_title,
 #                                                          not_done_label_color, not_done_comment_template,
-#                                                          not_done_clear_done
+#                                                          not_done_clear_done, notifier_url_template (empty = off)
 #   server-part.sh settings                                print the stored app settings
 #   server-part.sh log          [minutes]                  recent nextcloud.log entries (deckbot, deck, errors)
 #   server-part.sh assigned     <admin-uid>                read-only: card ids assigned to <admin-uid>, by state
@@ -376,7 +376,7 @@ log)
 		   exception: (.exception | if type == "object" then {Exception, Message, File, Line, Trace: ((.Trace // [])[0:4] | map({file, line, class, function}))} else . end)}' 2>/dev/null || true
 	;;
 settings)
-	for key in not_done_comment_template not_done_label_title not_done_label_color not_done_clear_done; do
+	for key in not_done_comment_template not_done_label_title not_done_label_color not_done_clear_done notifier_url_template; do
 		printf '%s = [%s]\n' "$key" "$(occ config:app:get deckbot "$key" 2>/dev/null || true)"
 	done
 	;;

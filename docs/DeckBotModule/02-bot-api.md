@@ -89,7 +89,7 @@ Checks connectivity and the bot token. Does not need a Bale ID.
 {
   "status": "ok",
   "app": "deckbot",
-  "appVersion": "0.1.1",
+  "appVersion": "0.1.2",
   "nextcloudVersion": "32.0.3",
   "deckVersion": "1.16.9",
   "deckEnabled": true,

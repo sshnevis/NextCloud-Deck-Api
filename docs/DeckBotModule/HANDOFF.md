@@ -778,3 +778,13 @@ Both runs were repeated once without cleaning anything, with the same result. `t
 3. **Allow-list and admin:** which Bale ids may use the bot (`ALLOWED_BALE_IDS`; recommended for the company), which Bale id gets the configuration alerts (`ADMIN_BALE_IDS`).
 4. **A10:** press "Open in Deck" in the Runner once.
 5. Optional: when the bot is implemented, move the harness from `.build/doc08` into the repository (for example `bot/tests/`), because `.build/` is disposable — it is the only way to repeat the 71 checks.
+
+## 20. Seventh session (2026-12-21): admin page fix, `{note}`, note prompt, webservice setting
+
+1. **Admin page showed `undefined` after saving.** The PUT body uses camelCase names, but `GET settings` answers with the stored keys of `SettingsService::DEFAULTS` (`not_done_comment_template`, …); the page read the camelCase ones. The values were stored all along; the page reads the snake_case keys now. After that the browser still ran the old script: Nextcloud names app script URLs after the app version, so **every change to `js/` or `css/` needs a version bump** in `appinfo/info.xml` (0.1.0 → 0.1.1 → 0.1.2).
+2. **`{note}` placeholder** in the comment template (`TaskService::buildNotDoneComment()`): with it the note goes there; without it nothing changed (note appended after an empty line). Verified on the server with and without a note.
+3. **Runner asks for the reason first** (`BotLogic::askNote()` / `answerNote()`): `n<id>` shows the prompt, the next text is the note, `skip` reports without one, `cancel` goes back. The reply of `askNote()` carries `noteFor`; the page keeps the pending state. The bot Handler of document 08 keeps the same division.
+4. **Webservice setting** `notifier_url_template` (page: "Webservice of the bot that sends a message to a Bale user"), placeholders `{bale_id}` and `{text}`. The owner already has the sending side on the bot host (`…/webservice.php?bale_id=…&text=…`); what it is used for is decided later. **Nothing in the module calls it yet**; `SettingsService::notifierUrl($baleId, $text)` builds the encoded URL when that time comes.
+5. `deploy/smoke/server-part.sh setting <key> <value>` takes the value as a plain argument (no `--value`).
+
+**Open:** the owner confirms the admin page in the browser (0.1.2); the use of the webservice.

@@ -49,13 +49,14 @@ class AdminApiController extends OCSController {
 		]);
 	}
 
-	public function updateSettings($notDoneCommentTemplate, $notDoneLabelTitle, $notDoneLabelColor, $notDoneClearDone): DataResponse {
+	public function updateSettings($notDoneCommentTemplate, $notDoneLabelTitle, $notDoneLabelColor, $notDoneClearDone, $notifierUrl): DataResponse {
 		try {
 			$settings = $this->settings->update([
 				SettingsService::KEY_NOT_DONE_COMMENT => $notDoneCommentTemplate,
 				SettingsService::KEY_NOT_DONE_LABEL_TITLE => $notDoneLabelTitle,
 				SettingsService::KEY_NOT_DONE_LABEL_COLOR => $notDoneLabelColor,
 				SettingsService::KEY_NOT_DONE_CLEAR_DONE => $notDoneClearDone,
+				SettingsService::KEY_NOTIFIER_URL => $notifierUrl,
 			]);
 		} catch (BotApiException $e) {
 			return new DataResponse(['message' => $e->getMessage()], Http::STATUS_BAD_REQUEST);

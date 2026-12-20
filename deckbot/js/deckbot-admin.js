@@ -74,6 +74,7 @@
 	let labelTitleInput;
 	let labelColorInput;
 	let clearDoneInput;
+	let notifierUrlInput;
 
 	function renderSettings() {
 		// Keys of SettingsService::DEFAULTS: the API answers with the stored keys, not with the names of the PUT body.
@@ -82,6 +83,7 @@
 		labelTitleInput = el('input', { id: 'deckbot-label-title', class: 'deckbot-input', type: 'text', value: s.not_done_label_title, placeholder: 'empty = no label' });
 		labelColorInput = el('input', { id: 'deckbot-label-color', type: 'color', value: '#' + (s.not_done_label_color || 'CC0000') });
 		clearDoneInput = el('input', { id: 'deckbot-clear-done', type: 'checkbox', checked: s.not_done_clear_done === '1' });
+		notifierUrlInput = el('input', { id: 'deckbot-notifier-url', class: 'deckbot-input', type: 'url', value: s.notifier_url_template, placeholder: 'https://…/webservice.php?bale_id={bale_id}&text={text}' });
 
 		settingsBox.replaceChildren(
 			el('h3', { text: '"Not done" reports' }),
@@ -95,6 +97,8 @@
 				clearDoneInput,
 				el('label', { for: 'deckbot-clear-done', text: 'Also clear the done state of the card' }),
 			]),
+			el('label', { for: 'deckbot-notifier-url', class: 'deckbot-label', text: 'Webservice of the bot that sends a message to a Bale user (empty = off). Placeholders: {bale_id}, {text}' }),
+			notifierUrlInput,
 			el('button', { class: 'button primary', onclick: saveSettings, text: 'Save' }),
 			settingsStatus,
 		);
@@ -110,6 +114,7 @@
 					notDoneLabelTitle: labelTitleInput.value.trim(),
 					notDoneLabelColor: labelColorInput.value.replace('#', ''),
 					notDoneClearDone: clearDoneInput.checked ? '1' : '0',
+					notifierUrl: notifierUrlInput.value.trim(),
 				}),
 			});
 			state.settings = data.settings;

@@ -11,7 +11,7 @@ A small JSON API on top of the Nextcloud Deck app, designed for chat bots.
 - The messenger id is matched to a Nextcloud account through the profile field "X (formerly Twitter)".
 - The bot can then list that person's assigned cards, read a card, and report it as done or not done.
     ]]></description>
-    <version>0.1.1</version>
+    <version>0.1.2</version>
     <licence>agpl</licence>
     <author>Sina Shiri</author>
     <namespace>Deckbot</namespace>
