@@ -554,7 +554,7 @@ Test board and card ids: **none yet** (next session, §17.6).
 | `.gitattributes`: `* text=auto eol=lf`, `*.sh text eol=lf` | the machine has `core.autocrlf=true`; the app and the scripts must stay LF because they run on Linux |
 | `.githooks/pre-commit` + `pre-commit-selftest.sh` | refuses commits whose staged content contains a value from `.secrets/server.env` or `Runner/config.php`, or matches a bot-token / private-key / API-key pattern (the documentation placeholder `123456789:` is allowed). Activate once per clone with `git config core.hooksPath .githooks`; self-test with `.githooks/pre-commit-selftest.sh`. A first version of the hook had a false positive (an empty grep pattern matches everything; `git grep -f /dev/stdin` does not work on Windows) — fixed and covered by the self-test. |
 | Kept out of all committed files | server address and login, SSH port, the domain of the installation, the owner's Nextcloud uid and e-mail, his Bale id. The hook enforces it; to publish one of them on purpose, remove it from `collect_values()` in the hook. |
-| Open, for the owner | the repository is **public** (it existed that way). No `LICENSE` file yet although `info.xml` says `agpl` — the owner decides. |
+| Decided by the owner on 2026-12-20 | The repository **stays public**. `LICENSE` at the repository root holds the GNU Affero General Public License v3 (text taken from GitHub's licence API and compared word by word with the SPDX copy: identical except three `https://` links); the README states "version 3 or later". The single source files carry no `@license` header line — add `@license AGPL-3.0-or-later` to the docblocks (and to the code blocks in 04/05) if the owner wants that too. |
 
 ### 17.5 Tooling written in this session
 

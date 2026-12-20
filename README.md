@@ -84,4 +84,6 @@ The Bale bot itself is a separate program (planned: long polling, Persian texts)
 
 ## Licence
 
-The app declares the GNU AGPL v3 (`<licence>agpl</licence>` in `deckbot/appinfo/info.xml`), like Nextcloud apps usually do.
+**GNU Affero General Public License, version 3 or later.** The full text is in [`LICENSE`](LICENSE). It is the licence the app declares in `deckbot/appinfo/info.xml` (`<licence>agpl</licence>`), the same licence Nextcloud itself uses.
+
+Practical consequence for a company installation: the app may be installed, used and modified freely. If it is modified and people use the modified version over a network, the modified source code has to be offered to them under the same licence. (Informal note — only the licence text counts.)
