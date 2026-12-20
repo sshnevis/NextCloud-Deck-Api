@@ -22,6 +22,8 @@
 #   server-part.sh log          [minutes]                  recent nextcloud.log entries (deckbot, deck, errors)
 #   server-part.sh assigned     <admin-uid>                read-only: card ids assigned to <admin-uid>, by state
 #   server-part.sh card-row     <card id>                  read-only: raw database row of one card
+#   server-part.sh activity     <card id>                  read-only: Deck activity entries of one card
+#   server-part.sh notifications <admin-uid> [minutes]     read-only: recent notifications of <admin-uid>
 #
 # Environment (set by deploy/run-remote.sh): NC_BASE_URL, AIO_CONTAINER, AIO_OWNER.
 # Optional: DB_CONTAINER, DB_NAME, DB_USER (defaults: the All-in-One database container).
@@ -348,6 +350,18 @@ assigned)
 card-row)
 	# card-row <card id>: the raw database row of one card (read-only; shows how dates come back)
 	sql "select id, duedate, done, archived, last_modified, pg_typeof(duedate) from oc_deck_cards where id = $((ADMIN + 0))"
+	;;
+activity)
+	# activity <card id>: Deck activity entries of one card (read-only), one line per entry and
+	# affected user: time (UTC) | author | affected user | subject
+	sql "select to_char(to_timestamp(timestamp) at time zone 'UTC', 'YYYY-MM-DD HH24:MI:SS') || ' | ' || \"user\" || ' | ' || affecteduser || ' | ' || subject
+		from oc_activity where app = 'deck' and object_type = 'deck_card' and object_id = $((ADMIN + 0)) order by activity_id"
+	;;
+notifications)
+	# notifications <uid> [minutes]: notifications of <uid> from the last <minutes> (default 120), read-only
+	minutes="${ARG3:-120}"
+	sql "select to_char(to_timestamp(timestamp) at time zone 'UTC', 'YYYY-MM-DD HH24:MI:SS') || ' | ' || app || ' | ' || subject
+		from oc_notifications where \"user\" = '$ADMIN' and timestamp >= extract(epoch from now())::bigint - $((minutes * 60)) order by notification_id"
 	;;
 log)
 	# log [minutes]: entries of nextcloud.log from the last <minutes> (default 30) that belong to

@@ -8,6 +8,7 @@
  *   --token=none|wrong          send no / a wrong bot token (default: BOT_TOKEN)
  *   --bale=none|<value>         send no / another X-Bale-User-Id (default: TEST_BALE_ID; not sent for /ping)
  *   --data=<json>               request body (Content-Type: application/json)
+ *   --data-file=<file>          request body read from <file> (PowerShell 5.1 strips the double quotes of --data)
  *   --jar=<file>                store cookies in <file> (row 23, first call)
  *   --cookies=<file>            send the cookies of <file> (row 23, second call)
  *   --summary                   print card lists as one line per card
@@ -27,10 +28,10 @@ set_exception_handler(static function (\Throwable $e): void {
 $root = dirname(__DIR__, 2);
 require $root . '/Runner/config.php';
 
-$options = ['token' => null, 'bale' => null, 'data' => null, 'jar' => null, 'cookies' => null, 'pick' => null, 'summary' => false];
+$options = ['token' => null, 'bale' => null, 'data' => null, 'data-file' => null, 'jar' => null, 'cookies' => null, 'pick' => null, 'summary' => false];
 $positional = [];
 foreach (array_slice($argv, 1) as $argument) {
-	if (preg_match('/^--(token|bale|data|jar|cookies|pick)=(.*)$/s', $argument, $m) === 1) {
+	if (preg_match('/^--(token|bale|data|data-file|jar|cookies|pick)=(.*)$/s', $argument, $m) === 1) {
 		$options[$m[1]] = $m[2];
 	} elseif ($argument === '--summary') {
 		$options['summary'] = true;
@@ -43,6 +44,13 @@ if (count($positional) !== 2) {
 	exit(2);
 }
 [$method, $path] = $positional;
+if ($options['data-file'] !== null) {
+	$options['data'] = file_get_contents($options['data-file']);
+	if ($options['data'] === false || json_decode($options['data']) === null) {
+		fwrite(STDERR, "--data-file: not readable or not valid JSON\n");
+		exit(2);
+	}
+}
 
 $headers = ['Accept: application/json'];
 $token = match ($options['token']) {

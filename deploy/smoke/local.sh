@@ -5,7 +5,8 @@
 # have to be typed, and every output is masked before it reaches the terminal.
 #
 #   deploy/smoke/local.sh server <mode> [args...]   run server-part.sh <mode> <NC_ADMIN_UID> [args...]
-#                                                   ("setting", "settings" and "log" get no uid)
+#                                                   ("setting", "settings", "log", "card-row" and
+#                                                   "activity" get no uid)
 #   deploy/smoke/local.sh occ <args...>             occ in the Nextcloud container; the arguments
 #                                                   @UID@ and @BALE@ become NC_ADMIN_UID and TEST_BALE_ID
 #   deploy/smoke/local.sh mask                      mask stdin (filter for any other output)
@@ -26,7 +27,8 @@ mask() {
 		BOT_TOKEN_VALUE="$(sed -nE "s/^define\(\s*'BOT_TOKEN'\s*,\s*'(.+)'\s*\)\s*;.*\$/\1/p" "$ROOT/Runner/config.php")"
 	fi
 	awk -v v1="${NEXTCLOUD_BASE_URL:-}" -v v2="$(host_of "${NEXTCLOUD_BASE_URL:-}")" -v v3="${SSH_HOST:-}" \
-		-v v4="${NC_ADMIN_EMAIL:-}" -v v5="${NC_ADMIN_UID:-}" -v v6="${TEST_BALE_ID:-}" -v v7="$BOT_TOKEN_VALUE" '
+		-v v4="${NC_ADMIN_EMAIL:-}" -v v5="${NC_ADMIN_UID:-}" -v v6="${TEST_BALE_ID:-}" -v v7="$BOT_TOKEN_VALUE" \
+		-v v8="${TEST_BALE_NAME:-}" -v v9="${TEST_BALE_USERNAME:-}" '
 		function rep(s, value, label,    out, i) {
 			if (length(value) < 3) return s
 			out = ""
@@ -45,6 +47,8 @@ mask() {
 			s = rep(s, v4, "<NC_ADMIN_EMAIL>")
 			s = rep(s, v6, "<TEST_BALE_ID>")
 			s = rep(s, v5, "<NC_ADMIN_UID>")
+			s = rep(s, v8, "<TEST_BALE_NAME>")
+			s = rep(s, v9, "<TEST_BALE_USERNAME>")
 			print s
 		}'
 }
@@ -57,7 +61,7 @@ server)
 	mkdir -p "$ROOT/.secrets/smoke"
 	out="$ROOT/.secrets/smoke/$mode.txt"
 	case "$mode" in
-	setting | settings | log | card-row) set -- "$mode" "$@" ;;
+	setting | settings | log | card-row | activity) set -- "$mode" "$@" ;;
 	*) set -- "$mode" "$NC_ADMIN_UID" "$@" ;;
 	esac
 	status=0

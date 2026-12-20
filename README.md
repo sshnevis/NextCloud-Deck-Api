@@ -13,7 +13,7 @@ A small [Nextcloud](https://nextcloud.com) app that exposes a **token-protected 
 | [`deckbot/`](deckbot/) | The Nextcloud app. **This folder is the source of truth for the code** — copy it into `custom_apps/` and enable it. No build step, no composer, no npm. |
 | [`docs/DeckBotModule/`](docs/DeckBotModule/README.md) | Design and API documentation: [bot API contract](docs/DeckBotModule/02-bot-api.md), identity mapping, security, deployment and the test matrix. Start with the [README](docs/DeckBotModule/README.md) or the [HANDOFF](docs/DeckBotModule/HANDOFF.md). |
 | [`deploy/`](deploy/) | Scripts that package the app and install it on a server: a plain Nextcloud or Nextcloud All-in-One (Docker). |
-| `Runner/` | **Not built yet.** It will be a local chat-simulator page that calls the real API exactly like the bot will (list → card → done / not done), with an error simulator. |
+| [`Runner/`](Runner/) | Local chat-simulator page that calls the real API exactly like the bot will (list → card → done / not done / reopen), with an error simulator and a raw-traffic panel. `BotLogic.php` is the conversation logic the bot can reuse. |
 | [`docs/Bale-Api.md`](docs/Bale-Api.md) | Bale Bot API reference (used for the bot side). |
 
 ## How it works
@@ -61,9 +61,9 @@ To deploy from a workstation over SSH, copy [`deploy/server.env.example`](deploy
 
 ## Test it without the bot: the Runner
 
-**Not built yet** (planned in [07-deployment-and-testing.md, section 6](docs/DeckBotModule/07-deployment-and-testing.md#6-runner--the-local-bot-test-page)). The idea: `Runner/config.example.php` is copied to `Runner/config.php` (git-ignored) and filled with the Nextcloud URL, a bot token and your own Bale id; `Runner/index.php` on a local PHP server (for example XAMPP: `http://localhost/NextCloud-Deck-Api/Runner/`) then behaves like the Bale chat — "my tasks", card buttons, **Done** / **Not done** — and shows every request and response with the token masked.
+Copy `Runner/config.example.php` to `Runner/config.php` (git-ignored) and fill in the Nextcloud URL, a bot token and your own Bale id. `Runner/index.php` on a local PHP server (for example XAMPP: `http://localhost/NextCloud-Deck-Api/Runner/`, answers only to localhost) then behaves like the Bale chat — "my tasks", card buttons, **Done** / **Not done** / **Reopen** — with switches that simulate every error (no / wrong token, missing / invalid / unknown Bale id, cookie replay) and a panel that shows every request and response with the token masked. Details: [07, section 6](docs/DeckBotModule/07-deployment-and-testing.md#6-runner--the-local-bot-test-page).
 
-Until then, the API can be exercised with `curl` as shown in [02-bot-api.md, section 6](docs/DeckBotModule/02-bot-api.md#6-examples) and the smoke matrix in [07-deployment-and-testing.md, section 4](docs/DeckBotModule/07-deployment-and-testing.md#4-smoke-test-matrix).
+The API can also be exercised with `curl` as shown in [02-bot-api.md, section 6](docs/DeckBotModule/02-bot-api.md#6-examples) and the smoke matrix in [07-deployment-and-testing.md, section 4](docs/DeckBotModule/07-deployment-and-testing.md#4-smoke-test-matrix).
 
 ## Repository hygiene
 
@@ -78,7 +78,7 @@ Until then, the API can be exercised with `curl` as shown in [02-bot-api.md, sec
 
 ## Status
 
-Designed and source-verified against Nextcloud 30–33 and Deck 1.14–1.17. **Installed and enabled on a real server on 2026-12-20** (Nextcloud 32.0.4 All-in-One, Deck 1.16.3, PHP 8.3, PostgreSQL): the migration created the three tables and `/ping` answers `401 missing_token` as designed. Since the fourth session (same day) a bot token exists, a Bale id is linked, a test board is seeded and smoke rows 1–16, 19 and 22 have run; four defects were found and fixed. Still open: the rest of the smoke matrix and the Runner. The complete state, the server facts and the plan for the next step are in the [HANDOFF](docs/DeckBotModule/HANDOFF.md) (section 17); the smoke matrix and everything that the first real installation revealed will be written back to [07-deployment-and-testing.md](docs/DeckBotModule/07-deployment-and-testing.md).
+Designed and source-verified against Nextcloud 30–33 and Deck 1.14–1.17. **Installed and enabled on a real server on 2026-12-20** (Nextcloud 32.0.4 All-in-One, Deck 1.16.3, PHP 8.3, PostgreSQL): the migration created the three tables and `/ping` answers `401 missing_token` as designed. The smoke matrix passed as far as one account and a live workspace allow (rows 1–17, 19, 22, 23; four app defects found and fixed; rows needing a second account or disabling things were not run), and the Runner is built and walked against the real server. Results are in [07-deployment-and-testing.md](docs/DeckBotModule/07-deployment-and-testing.md#results-on-the-first-server-2026-12-20); the complete state and the next step (the Bale bot document) are in the [HANDOFF](docs/DeckBotModule/HANDOFF.md) (sections 14 and 18).
 
 The Bale bot itself is a separate program (planned: long polling, Persian texts) that is written against [02-bot-api.md](docs/DeckBotModule/02-bot-api.md).
 

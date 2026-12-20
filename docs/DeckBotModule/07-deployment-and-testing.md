@@ -6,6 +6,8 @@ This document is the path from the reference code in [04](04-module-implementati
 >
 > **Update, fourth session (2026-12-20):** rows 3–16, 19 and 22 ran on that server with the owner's own account as `staff1` and as `manager` (one account only). Results, defects and the test tools (`deploy/smoke/local.sh`, `deploy/smoke/api.php`) are in [HANDOFF, section 18](HANDOFF.md#18-fourth-session-2026-12-20-token-link-test-board-first-smoke-rows); notably `occ migrations:migrate` does **not** exist on Nextcloud 32 (A7, install step 4 and section 2.1 need correcting), and Deck 1.16's card-create call ignores `users`/`labels`. They will be written back into this document when the matrix is complete.
 >
+> **Update, fifth session (2026-12-20):** the matrix is finished as far as one account and a live workspace allow — rows 1–17 (17: owner case), 19, 22 and 23 pass; rows 18, 20, 21, 24–27 were **not run**. The results are in section 4 ("Results on the first server"), the install steps below are corrected (no `occ migrations:migrate` on Nextcloud 32), and the Runner of section 6 exists.
+>
 > Original note: commands marked *"to confirm"* are expected to exist but were not tried on a server. Expect small corrections and write them back here.
 
 ## 1. Pre-checks on the server
@@ -32,16 +34,16 @@ This document is the path from the reference code in [04](04-module-implementati
 | 1 | Extract the app from the documents: `cd docs/DeckBotModule && /c/xampp/php/php.exe tools/extract_reference.php C:/xampp/htdocs/NextCloud-Deck-Api/deckbot 04-module-implementation.md 05-admin-settings-page.md` | 26 app files in `deckbot/`; the extra `deckbot/tools/extract_reference.php` is **not** part of the app — delete it |
 | 2 | Copy the `deckbot` folder to `apps/deckbot/` of the Nextcloud installation; owner = web server user, readable | `ls -la apps/deckbot/appinfo/info.xml` |
 | 3 | `occ app:enable deckbot` | runs the migration → three tables `deckbot_tokens`, `deckbot_identities`, `deckbot_actions` |
-| 4 | `occ migrations:migrate deckbot` *(command name to confirm — A7)* | "nothing to execute" (the migration already ran in step 3) |
+| 4 | `occ status` | `needsDbUpgrade: false`. (**Not** `occ migrations:migrate deckbot`: that command does not exist on Nextcloud 32 — A7. The migration ran in step 3; check `oc_migrations` for `deckbot` if in doubt.) |
 | 5 | `occ app:list` | `deckbot: enabled` |
 | 6 | Settings → Administration → **Deck Bot API** | page renders; no warning "Deck app is not enabled" (assumption A3, A4) |
 | 7 | `curl -s https://cloud.example.com/index.php/apps/deckbot/api/v1/ping` | JSON `{"error":{"code":"missing_token",…}}` — not an HTML page (assumption A2) |
 
-The app has **no build step**: no `npm`, no `composer`, no queue jobs. Updating = replace the folder, then `occ migrations:migrate deckbot` if a new migration exists.
+The app has **no build step**: no `npm`, no `composer`, no queue jobs. Updating = replace the folder (PHP's opcache picks the new files up within `opcache.revalidate_freq`, 60 s on Nextcloud All-in-One). A new migration needs a higher `<version>` in `info.xml`; Nextcloud then reports `needsDbUpgrade` and `occ upgrade` runs it. `deploy/deploy.sh` does all of this.
 
 ### 2.2 Uninstall
 
-`occ app:disable deckbot` → `occ app:uninstall deckbot`. **Assumption A7:** whether `app:uninstall` drops the three `deckbot_*` tables is unknown; check the database afterwards and drop them manually if they remain:
+`occ app:disable deckbot` → `occ app:uninstall deckbot`. **Assumption A7 (second half, still open — not tried on the live server):** whether `app:uninstall` drops the three `deckbot_*` tables is unknown; check the database afterwards and drop them manually if they remain:
 
 ```sql
 SELECT table_name FROM information_schema.tables WHERE table_name LIKE '%deckbot%';   -- MySQL/MariaDB
@@ -99,13 +101,13 @@ H=(-H "Authorization: Bearer $TOKEN" -H "X-Bale-User-Id: $BALE" -H "Accept: appl
 | 8 | `GET /cards?status=open` | exactly the open assigned cards (A, B and C); B (past due date) first with `dueState: overdue`, the others `none`; F is absent; `total` = their number; `canEdit: true` |
 | 9 | `GET /cards?status=done` · `?status=all` · `?limit=1&offset=0` | card D · A, B, C, D, E (everything assigned, F still absent) · one card with the unchanged `total` |
 | 10 | `GET /cards?status=foo` | `400` + `invalid_request` |
-| 11 | `GET /cards/{A}` | full card: `description`, `attachments: []`, `comments` (newest first — to confirm), `url` opens the card in Deck (A10) |
+| 11 | `GET /cards/{A}` | full card: `description`, `attachments: []`, `comments` (newest first), `assignedUsers[].displayName` filled, `url` opens the card in Deck (A10; format `<base>/apps/deck/card/<id>` with pretty URLs, `<base>/index.php/apps/deck/card/<id>` without) |
 | 12 | `GET /cards/{G}` and `GET /cards/999999999` | `404` + `card_not_found` for both (identical bodies) |
 | 13 | `POST /cards/{A}/done` | `200`; `changed: true`; `card.status: done`; Deck UI shows it done; activity entry **by staff1**; no "new login" notification for staff1 (A11) |
 | 14 | `POST /cards/{A}/done` again | `200`; `changed: false`; no second activity entry |
 | 15 | `POST /cards/{A}/reopen` twice | `changed: true`, then `changed: false` |
 | 16 | `POST /cards/{A}/not-done` with `{"note":"Waiting for the finance department."}` | `200`; comment authored by `staff1` with template text + note; `comment.createdAt` present; `label: null` (no label configured) |
-| 17 | Configure label `Not done` in the admin page; repeat 16 as `staff1`, then as `manager` (owner) | `staff1` (no manage rights): label skipped, `label: null`, info line in `nextcloud.log`; `manager`: label created, second call does not duplicate it |
+| 17 | Configure label `Not done` in the admin page (or `occ config:app:set deckbot not_done_label_title --value 'Not done'`); repeat 16 as `staff1`, then as `manager` (owner) | `staff1` (no manage rights): label skipped, `label: null`, info line in `nextcloud.log`; `manager`: label created, second call does not duplicate it |
 | 18 | `POST /cards/{C}/done` as `staff2` (read-only, needs staff2 linked to a second Bale ID) | `403` + `edit_not_allowed`; `POST …/not-done` as `staff2` still adds the comment |
 | 19 | `POST /cards/{E}/done` | `409` + `card_archived` |
 | 20 | Disable `staff1`, call `/me` | `403` + `user_unavailable`; re-enable afterwards |
@@ -132,6 +134,22 @@ rm -f jar.txt
 
 During the whole run watch `nextcloud.log` (filter `app: deckbot`): expected are the info lines of row 17 and the error line of row 24; anything else is a finding.
 
+### Results on the first server (2026-12-20)
+
+Nextcloud All-in-One 32.0.4, Deck 1.16.3, PostgreSQL; one account in the roles of `staff1` and `manager`; test board with cards A–F plus a foreign card G. Tools: `deploy/smoke/api.php` (curl client that masks secrets; `--data-file` for JSON bodies under PowerShell), `deploy/smoke/local.sh server …` (server-side helper: token, seed, settings, log, activity). Full notes in [HANDOFF, section 18](HANDOFF.md#18-fourth-session-2026-12-20-token-link-test-board-first-smoke-rows).
+
+| Rows | Result |
+| --- | --- |
+| 1–7, 9, 10, 12, 14, 15, 19 | pass at the first run |
+| 8, 11, 22 | pass after fixing three app defects: `selectDistinct()` takes one array argument (order ignored the due date), assignee display names were `null`, typed entity properties needed defaults (`POST /admin/tokens` answered 500) |
+| 13 | pass — one Deck activity entry `card_update_done` by the staff member; no login notification (A11) |
+| 16 | pass — the comment ends with the note; comments are listed newest first |
+| 17 | pass for `manager` (label created once, attached once); the `staff1` half needs a second account — not run |
+| 23 | pass — and the replayed cookies are also refused by a core endpoint (`/ocs/v2.php/cloud/user` → 401) (A5) |
+| 18, 20, 21, 24–27 | **not run** — they need a second account or would interrupt a live workspace; run them on a test instance |
+
+Things to know when reading Deck's activity stream: comment entries carry the author `DECK_NOAUTHOR_COMMENT_SYSTEM_ENFORCED` (Deck stores the author on the comment itself), and Deck emits `card_update_description` entries on its 5-minute background tick after card changes even when the description did not change.
+
 ## 5. Troubleshooting
 
 | Symptom | Likely cause | Fix |
@@ -149,7 +167,9 @@ During the whole run watch `nextcloud.log` (filter `app: deckbot`): expected are
 | A logged-in administrator is suddenly logged out after calling the API | should not happen (`BotAuthService::$impersonated`) | report: `afterController`/`afterException` did not run |
 | Staff member gets "new login" mails | should not happen (A11) | report — `setUser()` behaves differently than expected |
 | Everything worked, then broke after a Deck update | Deck's internal API changed | re-run the matrix; adapt `TaskService` / `DeckBridge` |
-| Database error "table … not found" on first call | Migration not run | `occ migrations:migrate deckbot` |
+| Database error "table … not found" on first call | Migration not run | `occ app:enable deckbot` runs it; after an update with a new migration: raise `<version>` in `info.xml`, then `occ upgrade` (there is no `occ migrations:migrate` on Nextcloud 32) |
+| `500` from `POST /admin/tokens`: "Typed property … must not be accessed before initialization" | an entity property without a default (Nextcloud 32's `Entity::setter()` reads the old value first) | give every typed entity property a default (fixed in `BotToken` and `Identity`) |
+| Runner: "Unable to load dynamic library 'curl' … The specified procedure could not be found" in XAMPP's `apache/logs/error.log` | Apache's own OpenSSL DLLs are older than the ones PHP's `php_curl.dll` needs | nothing to do: `DeckBotClient` falls back to PHP's HTTPS streams; or copy PHP's `libcrypto-3-x64.dll` / `libssl-3-x64.dll` into `C:\xampp\apache\bin` |
 | `409 board_archived` instead of `409 card_archived` | Deck reported "card is archived" through a different message | report with the log line; `TaskService::guard()` maps by message |
 
 ## 6. Runner — the local bot test page
@@ -158,12 +178,18 @@ During the whole run watch `nextcloud.log` (filter `app: deckbot`): expected are
 
 **Pattern:** [`docs/RobotTest/test.php`](../RobotTest/test.php) — one standalone PHP page on XAMPP (`http://localhost/NextCloud-Deck-Api/Runner/`), no framework, **no network calls to `tapi.bale.ai`**. Folder: `C:\xampp\htdocs\NextCloud-Deck-Api\Runner\`.
 
+**Built on 2026-12-20 (fifth session)** and walked against the real server with `deploy/smoke/runner-walk.php` (21 steps: the round trip below plus every error switch and row 23) — all as expected.
+
 | Part | Content |
 | --- | --- |
 | `Runner/config.example.php` | `NEXTCLOUD_BASE_URL`, `BOT_TOKEN`, `TEST_BALE_ID` — committed with placeholders |
-| `Runner/config.php` | real values — **must be added to `.gitignore` before any real token goes in** |
-| `Runner/index.php` | the page |
-| `Runner/data_test/` | optional capture file (every API call); git-ignored |
+| `Runner/config.php` | real values — git-ignored (written by `deploy/smoke/write-runner-config.sh`) |
+| `Runner/index.php` | the page (answers only to requests from `127.0.0.1` / `::1`, because the token can act as every linked Bale ID) |
+| `Runner/BotLogic.php` | the conversation logic of the future bot without Bale transport: text or `callback_data` in, reply text + inline keyboard out — **meant to be reused by the bot** |
+| `Runner/DeckBotClient.php` | the API client (curl, or PHP HTTPS streams when the web server's PHP cannot load curl); records every call with the token masked |
+| `Runner/data_test/` | only the cookie jar of the row-23 switch; git-ignored, web access denied by an `.htaccess` |
+
+`callback_data` used by `BotLogic.php`: `v<id>` view card, `d<id>` done, `n<id>` not done (sends the note field when filled), `r<id>` reopen, `list` open cards, `po<offset>` / `pd<offset>` next page of open / done cards (8 per page). Every error reply ends with `(error.code)`.
 
 Behaviour:
 
@@ -192,11 +218,11 @@ Behaviour:
 | A4 | `IURLGenerator::getAbsoluteURL('/ocs/v2.php/apps/…')` is right also in a sub-directory installation | Install step 6 (compare with the URL the page calls) |
 | A5 | A session cookie from a bot response does not log a client in when replayed | Row 23 |
 | A6 | Administrators cannot edit another user's profile field in the web UI | Try it once |
-| A7 | `occ migrations:migrate deckbot` exists; `occ app:uninstall` keeps or drops the app tables | Install step 4, section 2.2 |
+| A7 | `occ migrations:migrate deckbot` exists (**disproven** on NC 32); `occ app:uninstall` keeps or drops the app tables (open) | Install step 4, section 2.2 |
 | A8 | Bale user ids are ≤ 15 digits | `getUpdates` with a real account |
 | A9 | `CardService::enrichCards()` never throws for accessible boards | Row 8 with several boards |
 | A10 | `getRedirectUrlForCard()` returns a URL that opens the card | Row 11 |
 | A11 | `IUserSession::setUser()` sends no login notification | Row 13 |
 | A12 | Deleting a linked account leads to a `403` | Row 27 |
 
-Everything proven here is written back into [06 — Security](06-security.md) and the `HANDOFF.md` fact tables.
+Everything proven here is written back into [06 — Security](06-security.md) and the `HANDOFF.md` fact tables. State after the first server (2026-12-20): A1, A2, A5, A11 proven; A9 holds for one account; A10 URL format known (browser check by the owner open); A7 first half disproven; A3, A4, A6, A8, A12 and the second half of A7 open — details in [HANDOFF, section 12](HANDOFF.md#12-assumptions-still-to-verify-on-the-server).

@@ -3,7 +3,9 @@
 > **For the next working session (AI or human). Read this file first, then the documents it points to.**
 > Written 2026-12-19 at the end of the first session, updated in the second session (same day): documents 00–07 now exist and were reviewed for consistency. §10 is kept as the source of 06 and 07; §16 lists what the second session changed.
 >
-> **Fourth session, 2026-12-20 — read §18 first (then §17).** Bot token created, Bale ID linked, test board seeded, smoke rows 1–16, 19 and 22 done; four app defects found and fixed in `deckbot/` (one fix not yet deployed). Stopped by the owner in the middle of step 5 of the plan; §15 has the prompt to continue.
+> **Fifth session, 2026-12-20 — read §18.6 first (then the rest of §18 and §17).** Smoke matrix finished as far as one account and the live workspace allow (rows 1–17 owner case, 19, 22, 23 pass; 18, 20, 21, 24–27 not run), no new app defect, **Runner built and walked** (`Runner/index.php`). Next: the bot document (§14 step 7); §15 has the prompt.
+>
+> **Fourth session, 2026-12-20.** Bot token created, Bale ID linked, test board seeded, smoke rows 1–16, 19 and 22 done; four app defects found and fixed in `deckbot/` (one fix not yet deployed). Stopped by the owner in the middle of step 5 of the plan; §15 has the prompt to continue.
 >
 > **Third session, 2026-12-20.** The app now exists as real code in `deckbot/`, the project folder is a git repository pushed to GitHub, and the app is **installed and enabled on the owner's server** (Nextcloud 32.0.4, Deck 1.16.3): `/ping` answers as designed and the three tables exist. **Not done yet:** bot token, linking the Bale ID, test board, smoke matrix, Runner. §15 has the prompt for the next session.
 
@@ -14,8 +16,8 @@
 | What is being built? | A small Nextcloud app `deckbot` that exposes a token-protected JSON API on top of the **Deck** app, so that a **Bale** bot can show a person their cards and let them report **done / not done**. The bot is a separate PHP program, built later. |
 | How does the bot know who it talks to? | It sends `X-Bale-User-Id` (Bale user id). The app finds the Nextcloud account whose profile field **"X (formerly Twitter)"** contains that number and acts as that account for the request. |
 | Where is the design? | `docs/DeckBotModule/01-overview.md` … `07-deployment-and-testing.md`; API contract in `02-bot-api.md`. |
-| Is the code there? | Yes: **`deckbot/` at the repository root is the app** (26 files, extracted from documents 04 and 05; since 2026-12-20 this folder is the source of truth). It is installed and enabled on the owner's server; `/ping`, the static assets and the migration are verified there. Everything else is still **untested on a server** (§17). |
-| What is left? | The owner accepted all defaults and provided the server, his Bale ID and his Nextcloud account: bot token → link the Bale ID → test board → smoke matrix → Runner (§14, §17.6). |
+| Is the code there? | Yes: **`deckbot/` at the repository root is the app** (26 files, extracted from documents 04 and 05; since 2026-12-20 this folder is the source of truth). It is installed and enabled on the owner's server and passed the smoke matrix as far as one account allows (§18). |
+| What is left? | The complete bot document (Bale: polling loop, commands, keyboards, Persian texts, error mapping), then the owner writes the bot; the Runner's `BotLogic.php` is the starting point (§14). |
 | Where is the prompt for the new session? | §15 at the end of this file. |
 
 ## 1. The task, as the owner described it
@@ -60,8 +62,8 @@ Order the owner wants: **docs for the Nextcloud module → build module → test
 | 17 | Git repository → GitHub `sshnevis/NextCloud-Deck-Api` (branch `main`, **public**) | done 2026-12-20 — `.secrets/` is git-ignored; a local pre-commit hook refuses secrets |
 | 18 | Install on the owner's server (Nextcloud All-in-One) | done 2026-12-20 with `deploy/deploy.sh` — app enabled, three tables created, `/ping` = `401 missing_token` (smoke rows 1–2) |
 | 19 | Bot token, Bale ID link, test board | done 2026-12-20 (fourth session) — §18 |
-| 20 | Smoke matrix (document 07) on the server | **in progress** — rows 1–16, 19, 22 run; 17 and 23 open; 18, 20, 21, 24–27 not run (live workspace) — §18 |
-| 21 | Runner page | not done — only `Runner/config.example.php` and the git-ignored `Runner/config.php` exist |
+| 20 | Smoke matrix (document 07) on the server | **done as far as possible** (fifth session) — rows 1–17 (17: owner case), 19, 22, 23 pass; 18, 20, 21, 24–27 and the `staff1` half of 17 **not run** (second account / live workspace) — §18.2, §18.6 |
+| 21 | Runner page | **done** (fifth session) — `Runner/index.php`, `BotLogic.php`, `DeckBotClient.php`; walked with `deploy/smoke/runner-walk.php` — §18.6 |
 
 Mistakes found and fixed by the checks (so you know what kind of errors to expect when the code runs for real):
 
@@ -84,7 +86,8 @@ C:\xampp\htdocs\NextCloud-Deck-Api\        (moved from F:\ on 2026-12-20; git re
 ├── deckbot\                         THE APP (26 files) — source of truth since 2026-12-20
 ├── deploy\                          ssh.sh, sudo.sh, deploy.sh, install-remote.sh, run-remote.sh, server.env.example
 │   └── smoke\server-part.sh         server-side helper for token and test data (UNTESTED, §17.5)
-├── Runner\                          (empty; the local bot test page goes here)
+├── Runner\                          local bot test page: index.php, BotLogic.php, DeckBotClient.php,
+│                                    config.example.php; config.php and data_test\ are git-ignored
 └── docs\
     ├── Bale-Api.md                  Bale Bot API reference (pre-existing, 1451 lines)
     ├── RobotTest\test.php           pre-existing local "chat simulator" page of an earlier bot (pattern for the Runner; **not in the public repository**, §17.4)
@@ -398,7 +401,21 @@ None of these blocks writing the docs; all of them are validated by document 07'
 
 A6–A12 were added in the second session; all twelve are listed with their test in `07-deployment-and-testing.md` §7.
 
-Proven on the real server on 2026-12-20 (§17.3): **A1** (Nextcloud 32.0.4, Deck 1.16.3), **A2** (`/ping` answers JSON `401 missing_token`, not an HTML page) and the first half of **A7** (`occ app:enable deckbot` ran the migration and created the three tables). Everything else is still open.
+Results on the real server (2026-12-20, §17.3, §18):
+
+| # | Result |
+| --- | --- |
+| A1 | **proven** — Nextcloud 32.0.4, Deck 1.16.3 |
+| A2 | **proven** — `/ping` answers JSON `401 missing_token`, not an HTML page |
+| A3, A4 | open — the admin page was not opened in a browser yet (the admin API itself works: row 22) |
+| A5 | **proven** (row 23) — the cookies of a bot API response, replayed without the Bearer header, give `401 missing_token` on `/me` and `401` (OCS status 997, not logged in) on the core endpoint `/ocs/v2.php/cloud/user` |
+| A6 | open |
+| A7 | **disproven, first half** — `occ migrations:migrate` does **not exist** on NC 32 (only `migrations:preview`; the other `migrations:*` commands are debug-only). `occ app:enable` runs the migration; an update with a new migration needs a higher `<version>` in `info.xml` and then `occ upgrade`. Second half (`app:uninstall` and the tables) still open — not tried on the live server. |
+| A8 | open (needs `getUpdates` with a real account; the owner's id has 10 digits) |
+| A9 | **holds** for the owner's account — `/cards?status=all` across his boards never threw |
+| A10 | **format known** — `getRedirectUrlForCard()` returns `<base>/apps/deck/card/<id>` (no `index.php/`, because this server has pretty URLs); opening it in a logged-in browser is still to be confirmed by the owner |
+| A11 | **proven** (row 13) — no login notification; the only new notifications of the owner were `app_token_created` from the temporary app passwords of `server-part.sh` |
+| A12 | not run (row 27) |
 
 ## 16. Changes of the second session (consistency review)
 
@@ -445,16 +462,15 @@ Answered by the owner on 2026-12-20: **all defaults are okay** (Q2–Q8, Q11). *
 
 ## 14. Next steps
 
-Updated 2026-12-20 (third session). Steps 1–3 of the old list are history (done in the second session); step 4 was answered by the owner with "all defaults are okay" plus the server.
+Updated 2026-12-20 (fifth session). Steps 1–6 are done: token, Bale link, test board (fourth session), rest of the smoke matrix and the Runner (fifth session, §18.6).
 
 | Step | What | Done when |
 | --- | --- | --- |
-| 5 | Bot token through the admin API (`deploy/smoke/server-part.sh token`), smoke row 22 on the way; the secret goes only into `Runner/config.php` | `/ping` with the token = `200` (row 3) |
-| 5 | Link the owner's Bale ID (`occ user:profile <uid> twitter <id>`), rows 4–7 | `/me` returns the owner's account |
-| 5 | Test board in the owner's Deck (`server-part.sh seed`), id of a card on a board the owner cannot read (`server-part.sh foreign-card`) | cards A–F exist; their ids are recorded in §17.3 |
-| 5 | Smoke rows 8–17, 19 and 23 against the test board; rows 18, 20, 21 and 24–27 are **not** run on the live workspace | matrix green, or every defect fixed in `deckbot/` and mirrored into 04/05 |
-| 6 | Runner page in `Runner/` (plan in §10.2 and document 07 §6); `config.php` git-ignored | Runner acceptance criteria met |
-| 7 | Finalize the API contract from the results; then write the complete bot documentation (Bale bot: polling loop, commands, keyboards, Persian texts, error mapping) | owner has the bot document |
+| 6a | Owner: open the Runner in the browser (`http://localhost/NextCloud-Deck-Api/Runner/`), click through once, press "Open in Deck" (A10), open Settings → Administration → Deck Bot API once (A3, A4) | owner confirms |
+| 6b | Optional, only with the owner's consent: a second test account (rows 17 `staff1` half, 18, 24, 27) — on a test instance rather than the live workspace | rows green or consciously skipped |
+| 7 | Write the complete bot documentation (`docs/DeckBotModule/08-bale-bot.md` or similar): `getUpdates` loop and offset handling, private chats only, commands, inline keyboards and `callback_data` (as in `Runner/BotLogic.php`), `answerCallbackQuery`, `editMessageText`, Persian texts for every `error.code`, double-tap protection for not-done, a note prompt, configuration and deployment | owner has the bot document |
+| 8 | Owner writes the bot (PHP), reusing `Runner/DeckBotClient.php` and `Runner/BotLogic.php` | bot answers in Bale |
+| 9 | Phase 3 hardening (approval of Bale IDs, audit log, Telegram) — 01 §9 | — |
 
 Things to keep in mind for the coding phase:
 
@@ -466,27 +482,23 @@ Things to keep in mind for the coding phase:
 
 ## 15. Prompt for the new session
 
-Copy everything inside the block and send it as the first message (written 2026-12-20 at the end of the fourth session; it contains no secret — the values are read from `.secrets/server.env` and `Runner/config.php` on the owner's machine):
+Copy everything inside the block and send it as the first message (written 2026-12-20 at the end of the fifth session; it contains no secret — the values are read from `.secrets/server.env` and `Runner/config.php` on the owner's machine):
 
 ```text
 Read these files first, completely, before doing anything else:
-1) C:\xampp\htdocs\NextCloud-Deck-Api\docs\DeckBotModule\HANDOFF.md   (section 18 = current state and the open list, section 17 = server facts, section 15 = this prompt)
+1) C:\xampp\htdocs\NextCloud-Deck-Api\docs\DeckBotModule\HANDOFF.md   (section 18.6 = last session, section 14 = next steps, section 15 = this prompt)
 2) C:\xampp\htdocs\NextCloud-Deck-Api\README.md
-Then read 07-deployment-and-testing.md (sections 3, 4, 6) and 02-bot-api.md in docs\DeckBotModule, deckbot\lib\Service\TaskService.php, and the test tools deploy\smoke\local.sh, deploy\smoke\api.php and deploy\smoke\server-part.sh.
+Then read 02-bot-api.md and 07-deployment-and-testing.md (section 6) in docs\DeckBotModule, docs\Bale-Api.md, and Runner\BotLogic.php, Runner\DeckBotClient.php and Runner\index.php.
 
-Context: "deckbot" is a Nextcloud app with a token-protected JSON API on top of Deck for a Bale bot. It is installed on my LIVE company server (Nextcloud All-in-One 32.0.4, Deck 1.16.3). The fourth session (2026-12-20) created the bot token (it is in Runner\config.php, git-ignored), linked my Bale ID to my account, seeded the test board "DeckBot test" (board 27, cards A-F = 506-511, foreign card G = 1), ran smoke rows 1-16, 19 and 22, and fixed four app defects. It stopped in the middle of the smoke matrix. Repository: https://github.com/sshnevis/NextCloud-Deck-Api (PUBLIC - never commit secrets).
+Context: "deckbot" is a Nextcloud app with a token-protected JSON API on top of Deck for a Bale bot. It is installed on my LIVE company server (Nextcloud All-in-One 32.0.4, Deck 1.16.3) and passed the smoke matrix as far as one account allows. The Runner (local chat simulator, http://localhost/NextCloud-Deck-Api/Runner/) calls the real API; its BotLogic.php holds the conversation and callback_data logic the bot should reuse. Test board "DeckBot test" (board 27, cards A-F = 506-511, foreign card G = 1). Repository: https://github.com/sshnevis/NextCloud-Deck-Api (PUBLIC - never commit secrets).
 
 Rules: answer in English even when I write Persian; documentation and code comments in English; every file stays inside C:\xampp\htdocs\NextCloud-Deck-Api; never print or commit the server login, the address of my installation, my account, my Bale ID or the bot token (read them from .secrets\server.env and Runner\config.php; use deploy/smoke/local.sh and deploy/smoke/api.php, which mask them); the server is our live workspace: write only on the test board, never touch real cards, never create or disable users, never disable Deck; do not modify docs\NextCloudDeckApiSamples or docs\NextCloudModuleSamples; docs\RobotTest stays out of the repository. The shell is PowerShell: run sh scripts with & "C:\Program Files\Git\bin\bash.exe" -c '...' and never put double quotes inside that string (PowerShell 5.1 strips them) - use doubled single quotes, or a file for JSON bodies.
 
 Do the following, in this order, and report after each step:
-1. deploy/deploy.sh (the displayName fix in TaskService::serializeAssignee is not deployed yet), wait 60 seconds, then re-run row 11 and check assignedUsers[].displayName is filled, and row 8 to confirm B (overdue) is now listed first.
-2. Row 16 again with a note that really arrives (the JSON body was mangled by PowerShell last time; pass it from a file or extend api.php with --data-file) - the comment must end with the note. Check comment order (newest first).
-3. Row 17: deploy/smoke/local.sh server setting not_done_label_title ''Not done'' (the setting mode was fixed to use --value and is untested), not-done twice on card A as owner -> label created once, attached once; then reset with setting not_done_label_title default.
-4. Row 23 (cookie replay: api.php --jar=.secrets/smoke/jar.txt, then --cookies=... --token=none) and the activity check of row 13 (Deck activity for card 506 by my account). Look at deploy/smoke/local.sh server log 120 for deckbot warnings.
-5. Rows 18, 20, 21, 24-27 are NOT run (second account / live workspace) - report them as "not run".
-6. Fix any defect in deckbot\, redeploy, re-run, mirror the change into the code blocks of docs 04/05.
-7. Build the Runner (document 07 section 6): Runner\index.php, open http://localhost/NextCloud-Deck-Api/Runner/ and walk list -> card -> done / not done -> reopen plus the error switches.
-8. Update HANDOFF.md (sections 3, 12, 14, 18), README.md and 07 with the results (A7: occ migrations:migrate does not exist on NC 32; A10 url format), run cd docs/DeckBotModule && /c/xampp/php/php.exe tools/run_checks.php, then commit and push.
+1. Ask me what I saw when I clicked through the Runner and pressed "Open in Deck" (A10), and whether the admin page Settings -> Administration -> Deck Bot API renders (A3, A4); write the answers into HANDOFF sections 12 and 18.
+2. Plan the bot with me (AskQuestion): PHP version and hosting of the bot, long polling (recommended) vs webhook, the Persian texts (or let you propose them), whether "Not done" asks for a note first, whether the card list should refresh after done.
+3. Write docs\DeckBotModule\08-bale-bot.md: architecture, getUpdates loop with offset and error back-off, private chats only (from.id, never chat.id), commands, inline keyboards and callback_data exactly as in Runner\BotLogic.php, answerCallbackQuery after every press, editMessageText instead of new messages, double-tap protection for not-done, Persian text for every error.code of 02 section 5, Bale Markdown neutralisation and the 4096 UTF-16 limit, configuration (token, base URL, bot token of Bale - all outside the repository), logging, deployment and a test plan with the Runner. Link it from docs\DeckBotModule\README.md and the main README.md.
+4. Run cd docs/DeckBotModule && /c/xampp/php/php.exe tools/run_checks.php, update HANDOFF (sections 0, 3, 14, 15, new section 19), commit and push.
 ```
 
 ## 17. Third session (2026-12-20): real code, repository, first installation
@@ -586,14 +598,14 @@ Stopped by the owner in the middle of step 5 of the plan ("save, commit, push, g
 
 | Item | State |
 | --- | --- |
-| App | `deckbot` 0.1.0 enabled; redeployed twice in this session. **The last change (`serializeAssignee` display name) is committed but NOT deployed.** |
+| App | `deckbot` 0.1.0 enabled; redeployed twice in the fourth session and once in the fifth (`serializeAssignee` display name) — the server runs the committed code |
 | Bot token | id **2**, name `bale-bot`, active, no expiry. The secret is only in `Runner/config.php` (git-ignored). Token id 1 (`smoke-temporary`) is revoked (left from the row-22 run). |
 | Bale ID | linked: `occ user:profile <NC_ADMIN_UID> twitter <TEST_BALE_ID>` (verified with `occ user:profile <uid> twitter`) |
 | Temporary app passwords | created and deleted again by `server-part.sh` (EXIT trap) |
 | Test board | "DeckBot test", **board 27**, owner = the owner's account; lists "To do" (stack **104**), "Doing", "Done"; label "Bot test" (**133**) on card A; one comment on A (1636) |
 | Test cards | **A = 506** (open, label, comments), **B = 507** (overdue, due 3 days before seeding), **C = 508** (open), **D = 509** (done), **E = 510** (archived), **F = 511** (no assignee). **G (foreign card) = 1** — on a board the owner cannot read; only ever read (row 12). |
-| Other leftovers | board 26 "DeckBot" (failed first seed, soft-deleted by `unseed` — Deck purges it); card A has 3 extra not-done comments (1637 and two more from the row-17 attempt) |
-| App settings | all defaults (`not_done_label_title` was never set — the `setting` call failed; checked with `server-part.sh settings`) |
+| Other leftovers | board 26 "DeckBot" (failed first seed, soft-deleted by `unseed` — Deck purges it); card A carries the not-done comments of rows 16/17 and of the Runner walk (8 comments in total) and the label **"Not done" (134)** created in row 17 (fifth session); card A is open |
+| App settings | `not_done_label_title` back to the default (empty) after row 17; the other three keys are stored with their default values (written by the unchanged-settings PUT of row 22) |
 | The owner's real cards | untouched. Only reads: 2 real done cards (253, 325) appear in `status=done/all`, as they should. |
 
 ### 18.2 Smoke matrix results (document 07, section 4)
@@ -603,21 +615,21 @@ Stopped by the owner in the middle of step 5 of the plan ("save, commit, push, g
 | 1, 2 | pass (third session; `/ping` still 401 at the start) |
 | 3 | pass — `200`, NC 32.0.4, Deck 1.16.3, `deckEnabled: true` |
 | 4, 5, 6, 7 | pass — `missing_bale_user_id`, `invalid_bale_user_id` (`abc12`), `identity_not_linked` (`100000001`), `/me` = owner's account, `source: profile`, `status: active` |
-| 8 | **failed → fixed, re-run pending**: the right three cards (cross-checked with SQL, `server-part.sh assigned`), `dueState` correct, `canEdit: true`, F absent — but B was not first (defect 3). Fix deployed; not yet re-run. |
+| 8 | pass after defect 3 (re-run in the fifth session: B overdue first, then A and C) — the right three cards (cross-checked with SQL, `server-part.sh assigned`), `dueState` correct, `canEdit: true`, F absent |
 | 9 | pass — done: 253, 325, 509; all: 7 cards incl. E (`archived`), F absent; `limit=1` keeps `total=3` |
 | 10 | pass — `400 invalid_request` |
-| 11 | pass except defect 4 (`assignedUsers[].displayName = null`; fixed, not deployed). `url` = `<base>/apps/deck/card/506` (no `index.php`; pretty URLs on this server) — A10 still to be confirmed in a browser. `attachments: []`, one comment. |
+| 11 | pass after defect 4 (re-run in the fifth session: `assignedUsers[].displayName` filled). `url` = `<base>/apps/deck/card/506` (no `index.php`; pretty URLs on this server) — A10: opening it in a browser still to be confirmed by the owner. `attachments: []`; comments newest first. |
 | 12 | pass — card 1 and 999999999 both `404 card_not_found` (bodies differ only in `details.cardId`) |
-| 13, 14 | pass — `changed: true`/`status: done`, then `changed: false`. Activity entry and "no new-login notification" (A11) not checked yet. |
+| 13, 14 | pass — `changed: true`/`status: done`, then `changed: false`. Fifth session: Deck activity of card 506 has exactly one `card_update_done` by the owner's account (row 14 added none); no login notification (A11). |
 | 15 | pass — reopen `changed: true`, then `false` |
-| 16 | comment created in the owner's name, `label: null`, newest comment first (1637 before 1636). **The note was missing** — most likely a test artefact: PowerShell 5.1 strips `"` inside arguments of native programs, so the body was not valid JSON. Re-run with the body from a file. |
-| 17 | **not done** — `server-part.sh setting` called `occ config:app:set deckbot <key> <value>`; NC 32 wants `--value` (fixed, untested). The two not-done calls therefore ran without a label (`label: null`, correct for that state). |
+| 16 | pass (fifth session, body from `deploy/smoke/not-done-note.json` via `api.php --data-file`) — comment 1640 in the owner's name ends with "Waiting for the finance department.", `label: null`, `clearedDone: false`; comments newest first (1640 before 1639). The fourth-session run had lost the note because PowerShell stripped the quotes of `--data`. |
+| 17 | pass for the owner case (fifth session) — `setting not_done_label_title 'Not done'` (now with `--value`) stored the value; first not-done created label 134 "Not done" (`CC0000`) and attached it, second not-done returned the same label and did not attach it twice; reset with `setting not_done_label_title default`. The `staff1` half (no manage rights → `label: null` + info log line) is **not run** (second account). |
 | 18, 20, 21, 24–27 | **not run** (second account needed / would interrupt the live workspace) |
 | 19 | pass — `409 card_archived` on card E |
 | 22 | pass (after defect 1) — empty name refused with a readable message, temporary token created (40 characters) and revoked twice, revoked status listed, invalid settings refused, unchanged settings accepted |
-| 23 | not run yet |
+| 23 | pass (fifth session) — `/me` with `--jar` → 200 and four cookies (`oc_sessionPassphrase`, the two same-site cookies, the session id); replay with `--cookies` and `--token=none` → `401 missing_token`; the same jar against `/ocs/v2.php/cloud/user` → `401`, OCS 997 (A5) |
 
-`nextcloud.log`: the only `deckbot`-related entry was the 500 of defect 1. Read it with `deploy/smoke/local.sh server log [minutes]`.
+`nextcloud.log`: the only `deckbot`-related entry was the 500 of defect 1 (fourth session); `log 120` in the fifth session showed nothing new. Read it with `deploy/smoke/local.sh server log [minutes]`.
 
 ### 18.3 Defects found and fixed in `deckbot/` (mirrored into document 04)
 
@@ -644,3 +656,39 @@ Stopped by the owner in the middle of step 5 of the plan ("save, commit, push, g
 - The shell of this machine is **PowerShell 5.1**: it strips `"` inside arguments passed to native programs (`bash.exe -c "…\"…\"…"` is refused, `'…"…"…'` loses the quotes silently). Use single quotes with doubled `''` inside, or files.
 - A PHP stack trace prints argument values: one crash of `api.php` printed the Bale ID and the start of the installation address into the chat (nothing was written to a file or committed). `api.php` now sets `zend.exception_ignore_args` and prints only the exception class.
 - HTTP calls from the server to its own domain work (with or without the `--resolve` fallback — `server-part.sh` does not report which). `jq` is not installed on the Windows machine, so local tools are written in PHP.
+
+### 18.6 Fifth session (2026-12-20): rest of the smoke matrix, Runner
+
+Interrupted once by an unexpected shutdown of the owner's PC (between step 4 and 5); nothing was lost — all edits were already on disk.
+
+| Step | Result |
+| --- | --- |
+| 1 | `deploy/deploy.sh` (defect 4 fix) → rows 11 and 8 re-run: pass (§18.2) |
+| 2 | row 16 with the note from a file: pass |
+| 3 | row 17 owner case: pass; setting reset |
+| 4 | row 23: pass (A5 proven); row 13 activity: pass; A11: pass; `log 120`: nothing new |
+| 5 | rows 18, 20, 21, 24–27 and the `staff1` half of 17: **not run** (second account / live workspace) |
+| 6 | **no new app defect** — nothing to redeploy; the fixes of the fourth session were already mirrored into 04 |
+| 7 | Runner built and walked (below) |
+
+Observations that are not defects:
+
+- Deck's activity stream shows comment entries with the author `DECK_NOAUTHOR_COMMENT_SYSTEM_ENFORCED` — that is how Deck records every comment activity (the author is stored on the comment itself, which is the staff member).
+- Card 506 got `card_update_description` activity entries at 10:22:52, 10:27:52 and 10:32:52 UTC although its description never changed: they come on the 5-minute cron tick after card changes (done / comment / label), i.e. from Deck's own background processing, not from deckbot (`CardService::find()` writes nothing; only `CardService::update()` emits that subject).
+
+**Runner** (`Runner/`, document 07 §6):
+
+| File | Content |
+| --- | --- |
+| `index.php` | the page: chat view with inline buttons, buttons my tasks / done list / me / ping, free text, note field for "Not done", "Open card id" field, error switches (token none/wrong; Bale id none/`abc12`/`100000001`; cookie jar store/replay for row 23), raw traffic panel (newest first, token shown as `$TOKEN`, "copy as curl"). Answers only to `127.0.0.1` / `::1`. Stateless: a reload is a new chat; only the row-23 jar is written to `data_test/` (git-ignored, `.htaccess` deny — verified 403). |
+| `BotLogic.php` | conversation logic without Bale transport: text or `callback_data` in, `{text, keyboard}` out. `callback_data`: `v<id>` view, `d<id>` done, `n<id>` not done, `r<id>` reopen, `list`, `po<offset>`/`pd<offset>` paging (8 per page). Error text per `error.code` (English; the bot replaces them with Persian), `(code)` always shown. Bale Markdown neutralisation for Deck content (Bale has no escape character: `*` and backticks removed, `_` next to spaces removed, `[ ]` → `( )`), truncation in UTF-16 units (description 2500, message 4096). |
+| `DeckBotClient.php` | API client; curl when available, otherwise PHP HTTPS streams (see lesson below); records every call with the token masked |
+| `deploy/smoke/runner-walk.php` | drives the page like a person (21 steps) — run it through `local.sh mask` |
+
+Walk result (`runner-walk.php`, all against the test board): ping → me → my tasks (B ⚠️, A, C) → card A (labels, assignee, 3 newest comments, Done / Not done / Open in Deck / Back) → done (`changed`) → done again ("already done") → reopen → reopen again ("was not done") → not done with note → card A shows the new comment first → done list (D, 253, 325) → archived E done = `card_archived` → card 1 and 999999999 = `card_not_found` → switches: `missing_token`, `invalid_token`, `missing_bale_user_id`, `invalid_bale_user_id`, `identity_not_linked` → row 23 store / replay without token = `missing_token`. **All as expected.** Not walked by a person in a browser yet (step 6a in §14); the page's JavaScript passes `node --check`.
+
+Lessons:
+
+- XAMPP's Apache (Apache Lounge 2.4.58 with OpenSSL 3.1.3) cannot load PHP 8.2.35's `php_curl.dll`: "Unable to load dynamic library 'curl' … The specified procedure could not be found" in `apache/logs/error.log` — Apache's older libcrypto/libssl are loaded first. The PHP CLI is not affected. Putting `C:\xampp\php` on Apache's PATH does not help. Hence the stream fallback in `DeckBotClient`; the fix on the machine would be to replace `libcrypto-3-x64.dll` / `libssl-3-x64.dll` in `C:\xampp\apache\bin` by PHP's copies (not done — outside the project).
+- After a PC restart Apache is not running; start it from the XAMPP control panel (or `C:\xampp\apache\bin\httpd.exe`).
+- Test tools added: `api.php --data-file=<file>`, `server-part.sh activity <card id>` and `notifications <uid> [minutes]` (read-only), `local.sh mask` also masks the Bale display name and username.
