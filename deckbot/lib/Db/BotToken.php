@@ -33,11 +33,12 @@ class BotToken extends Entity implements JsonSerializable {
 	public const STATUS_EXPIRED = 'expired';
 	public const STATUS_REVOKED = 'revoked';
 
-	protected string $name;
-	protected string $tokenHash;
-	protected string $tokenHint;
+	// Every property needs a default: Entity::setter() reads the old value before it writes the new one.
+	protected string $name = '';
+	protected string $tokenHash = '';
+	protected string $tokenHint = '';
 	protected ?string $createdBy = null;
-	protected int $createdAt;
+	protected int $createdAt = 0;
 	protected ?int $lastUsedAt = null;
 	protected ?int $expiresAt = null;
 	protected ?int $revokedAt = null;

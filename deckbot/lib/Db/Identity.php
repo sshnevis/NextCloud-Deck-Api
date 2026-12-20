@@ -27,13 +27,14 @@ class Identity extends Entity {
 	public const SOURCE_PROFILE = 'profile';
 	public const SOURCE_MANUAL = 'manual';
 
-	protected string $provider;
-	protected string $externalId;
-	protected string $uid;
+	// Every property needs a default: Entity::setter() reads the old value before it writes the new one.
+	protected string $provider = '';
+	protected string $externalId = '';
+	protected string $uid = '';
 	protected string $status = self::STATUS_PENDING;
 	protected string $source = self::SOURCE_PROFILE;
-	protected int $createdAt;
-	protected int $updatedAt;
+	protected int $createdAt = 0;
+	protected int $updatedAt = 0;
 	protected ?int $lastSeenAt = null;
 	protected ?string $verifiedBy = null;
 

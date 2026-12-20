@@ -38,6 +38,12 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
+# Single-quote every argument so that values with spaces (a board title) survive the remote shell.
+ARGS=""
+for argument in "$@"; do
+	ARGS="$ARGS '$(printf '%s' "$argument" | sed "s/'/'\\\\''/g")'"
+done
+
 "$DEPLOY/ssh.sh" "mkdir -p $REMOTE && chmod 700 $REMOTE"
 "$DEPLOY/ssh.sh" "cat > $REMOTE/$NAME" <"$SCRIPT"
-"$DEPLOY/sudo.sh" "env $ENVS sh $REMOTE/$NAME $*"
+"$DEPLOY/sudo.sh" "env $ENVS sh $REMOTE/$NAME$ARGS"

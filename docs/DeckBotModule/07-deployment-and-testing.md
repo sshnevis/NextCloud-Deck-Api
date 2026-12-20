@@ -4,6 +4,8 @@ This document is the path from the reference code in [04](04-module-implementati
 
 > **Status 2026-12-20:** the installation (section 2) was executed once on the owner's server — a **Nextcloud All-in-One** installation (Nextcloud 32.0.4, Deck 1.16.3, PHP 8.3, PostgreSQL), done with `deploy/deploy.sh` from the repository root instead of the manual copy. Verified there: the migration creates the three tables, `/ping` answers JSON `401 missing_token` (row 1 and 2), the static assets are served. Everything else in this document — rows 3–23, the Runner, assumptions A3–A12 — is still untested. Details, the All-in-One specifics and the results as they come in are kept in [HANDOFF, section 17](HANDOFF.md#17-third-session-2026-12-20-real-code-repository-first-installation) until they are written back here.
 >
+> **Update, fourth session (2026-12-20):** rows 3–16, 19 and 22 ran on that server with the owner's own account as `staff1` and as `manager` (one account only). Results, defects and the test tools (`deploy/smoke/local.sh`, `deploy/smoke/api.php`) are in [HANDOFF, section 18](HANDOFF.md#18-fourth-session-2026-12-20-token-link-test-board-first-smoke-rows); notably `occ migrations:migrate` does **not** exist on Nextcloud 32 (A7, install step 4 and section 2.1 need correcting), and Deck 1.16's card-create call ignores `users`/`labels`. They will be written back into this document when the matrix is complete.
+>
 > Original note: commands marked *"to confirm"* are expected to exist but were not tried on a server. Expect small corrections and write them back here.
 
 ## 1. Pre-checks on the server

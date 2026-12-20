@@ -157,8 +157,14 @@ echo "=== 4. Install into Nextcloud ==="
 
 echo "=== 5. Enable / migrate ==="
 if enabled_on_server; then
-	echo "$APP is enabled; running pending migrations (if any)"
-	occ migrations:migrate "$APP" | grep -vE "^\s*$" | tail -n 4 || true
+	# "occ migrations:migrate" exists only with debug mode on. A new migration ships with a higher
+	# <version> in info.xml; Nextcloud then reports needsDbUpgrade and "occ upgrade" runs it.
+	if occ status --output=json | grep -q '"needsDbUpgrade":true'; then
+		echo "$APP is enabled; a database upgrade is pending -> occ upgrade"
+		occ upgrade | tail -n 5
+	else
+		echo "$APP is enabled; no database upgrade pending"
+	fi
 else
 	occ app:enable "$APP"
 fi

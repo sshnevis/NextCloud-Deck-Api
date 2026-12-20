@@ -225,7 +225,8 @@ class TaskService {
 			$qb->expr()->eq('a.type', $qb->createNamedParameter(Acl::PERMISSION_TYPE_GROUP, IQueryBuilder::PARAM_INT)),
 		);
 
-		$qb->selectDistinct('c.id', 'c.duedate', 'c.last_modified')
+		// selectDistinct() takes ONE argument: further arguments would be dropped silently
+		$qb->selectDistinct(['c.id', 'c.duedate', 'c.last_modified'])
 			->from('deck_cards', 'c')
 			->innerJoin('c', 'deck_stacks', 's', $qb->expr()->eq('s.id', 'c.stack_id'))
 			->innerJoin('s', 'deck_boards', 'b', $qb->expr()->eq('b.id', 's.board_id'))
@@ -436,7 +437,13 @@ class TaskService {
 		} elseif (is_object($participant)) {
 			$id = method_exists($participant, 'getPrimaryKey') ? $participant->getPrimaryKey() : (string)$participant;
 		} else {
+			// Deck 1.16 leaves the participant as a plain id on cards loaded through CardService::find()
 			$id = (string)$participant;
+			if ((int)$assignment->getType() === Assignment::TYPE_USER) {
+				$displayName = $this->userManager->getDisplayName($id);
+			} elseif ((int)$assignment->getType() === Assignment::TYPE_GROUP) {
+				$displayName = $this->groupManager->get($id)?->getDisplayName();
+			}
 		}
 
 		return ['type' => $assignment->getTypeString(), 'id' => $id, 'displayName' => $displayName];

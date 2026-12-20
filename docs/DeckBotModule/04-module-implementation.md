@@ -545,11 +545,12 @@ class BotToken extends Entity implements JsonSerializable {
 	public const STATUS_EXPIRED = 'expired';
 	public const STATUS_REVOKED = 'revoked';
 
-	protected string $name;
-	protected string $tokenHash;
-	protected string $tokenHint;
+	// Every property needs a default: Entity::setter() reads the old value before it writes the new one.
+	protected string $name = '';
+	protected string $tokenHash = '';
+	protected string $tokenHint = '';
 	protected ?string $createdBy = null;
-	protected int $createdAt;
+	protected int $createdAt = 0;
 	protected ?int $lastUsedAt = null;
 	protected ?int $expiresAt = null;
 	protected ?int $revokedAt = null;
@@ -709,13 +710,14 @@ class Identity extends Entity {
 	public const SOURCE_PROFILE = 'profile';
 	public const SOURCE_MANUAL = 'manual';
 
-	protected string $provider;
-	protected string $externalId;
-	protected string $uid;
+	// Every property needs a default: Entity::setter() reads the old value before it writes the new one.
+	protected string $provider = '';
+	protected string $externalId = '';
+	protected string $uid = '';
 	protected string $status = self::STATUS_PENDING;
 	protected string $source = self::SOURCE_PROFILE;
-	protected int $createdAt;
-	protected int $updatedAt;
+	protected int $createdAt = 0;
+	protected int $updatedAt = 0;
 	protected ?int $lastSeenAt = null;
 	protected ?string $verifiedBy = null;
 
@@ -1480,7 +1482,8 @@ class TaskService {
 			$qb->expr()->eq('a.type', $qb->createNamedParameter(Acl::PERMISSION_TYPE_GROUP, IQueryBuilder::PARAM_INT)),
 		);
 
-		$qb->selectDistinct('c.id', 'c.duedate', 'c.last_modified')
+		// selectDistinct() takes ONE argument: further arguments would be dropped silently
+		$qb->selectDistinct(['c.id', 'c.duedate', 'c.last_modified'])
 			->from('deck_cards', 'c')
 			->innerJoin('c', 'deck_stacks', 's', $qb->expr()->eq('s.id', 'c.stack_id'))
 			->innerJoin('s', 'deck_boards', 'b', $qb->expr()->eq('b.id', 's.board_id'))
@@ -1691,7 +1694,13 @@ class TaskService {
 		} elseif (is_object($participant)) {
 			$id = method_exists($participant, 'getPrimaryKey') ? $participant->getPrimaryKey() : (string)$participant;
 		} else {
+			// Deck 1.16 leaves the participant as a plain id on cards loaded through CardService::find()
 			$id = (string)$participant;
+			if ((int)$assignment->getType() === Assignment::TYPE_USER) {
+				$displayName = $this->userManager->getDisplayName($id);
+			} elseif ((int)$assignment->getType() === Assignment::TYPE_GROUP) {
+				$displayName = $this->groupManager->get($id)?->getDisplayName();
+			}
 		}
 
 		return ['type' => $assignment->getTypeString(), 'id' => $id, 'displayName' => $displayName];
