@@ -24,6 +24,8 @@ class AdminSettings implements ISettings {
 			'endpoints' => [
 				'settings' => $base . '/settings',
 				'tokens' => $base . '/tokens',
+				// The read-only list of accounts that filled the X (formerly Twitter) field.
+				'identities' => $base . '/identities',
 				// The bot talks to this base URL (document 02-bot-api.md).
 				'base' => $this->urlGenerator->getAbsoluteURL('/index.php/apps/' . Application::APP_ID . '/api/v1'),
 			],

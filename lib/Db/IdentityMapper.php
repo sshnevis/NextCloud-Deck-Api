@@ -44,6 +44,26 @@ class IdentityMapper extends QBMapper {
 	}
 
 	/**
+	 * All (uid, value) pairs of a profile property, for the admin overview of linked accounts.
+	 * Reads Nextcloud's table `accounts_data` directly; empty values are left out.
+	 *
+	 * @return array<int, array{uid: string, value: string}>
+	 */
+	public function findProfilePairs(string $property): array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('uid', 'value')
+			->from('accounts_data')
+			->where($qb->expr()->eq('name', $qb->createNamedParameter($property, IQueryBuilder::PARAM_STR)))
+			->andWhere($qb->expr()->neq('value', $qb->createNamedParameter('', IQueryBuilder::PARAM_STR)));
+		$result = $qb->executeQuery();
+		$pairs = $result->fetchAll(\PDO::FETCH_ASSOC);
+		$result->closeCursor();
+		return array_map(static function (array $row): array {
+			return ['uid' => (string)$row['uid'], 'value' => (string)$row['value']];
+		}, $pairs);
+	}
+
+	/**
 	 * User ids whose profile property has exactly this value.
 	 * Reads Nextcloud's table `accounts_data` directly so that duplicate values are visible.
 	 *

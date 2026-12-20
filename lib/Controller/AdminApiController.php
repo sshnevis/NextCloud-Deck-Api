@@ -26,6 +26,7 @@ class AdminApiController extends OCSController {
 		IRequest $request,
 		private SettingsService $settings,
 		private TokenService $tokens,
+		private IdentityService $identityService,
 		private IAppManager $appManager,
 		private ?string $userId,
 	) {
@@ -62,6 +63,10 @@ class AdminApiController extends OCSController {
 			return new DataResponse(['message' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
 		}
 		return new DataResponse(['settings' => $settings]);
+	}
+
+	public function identities(): DataResponse {
+		return new DataResponse(['identities' => $this->identityService->listLinkedProfiles()]);
 	}
 
 	public function tokens(): DataResponse {

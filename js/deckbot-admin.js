@@ -268,6 +268,36 @@
 		]);
 	}
 
+	// ------------------------------------------------------------------ linked accounts part
+
+	/** Read-only table of the accounts that filled the X (formerly Twitter) profile field. */
+	function renderIdentities(identities) {
+		const rows = identities.map(function (entry) {
+			const badges = [];
+			if (!entry.enabled) {
+				badges.push(el('span', { class: 'deckbot-warning', text: 'account disabled' }));
+			}
+			if (!entry.valid) {
+				badges.push(el('span', { class: 'deckbot-warning', text: 'invalid or duplicate Bale id' }));
+			}
+			return el('tr', {}, [
+				el('td', {}, [el('img', { class: 'deckbot-avatar', src: entry.avatarUrl, alt: '', width: '32', height: '32' })]),
+				el('td', { text: entry.displayName }),
+				el('td', { text: entry.email || '' }),
+				el('td', { text: entry.externalId }),
+				el('td', {}, badges),
+			]);
+		});
+		return el('div', { class: 'deckbot-identities' }, [
+			el('h3', { text: 'Linked accounts' }),
+			el('p', { class: 'deckbot-hint', text: 'Read-only: every account that put a Bale user id into the profile field "X (formerly Twitter)". "Invalid" marks values the bot cannot use: not 2–15 digits, or the same id claimed by more than one account.' }),
+			el('table', { class: 'grid' }, [
+				el('thead', {}, [el('tr', {}, ['', 'Name', 'Email', 'X (formerly Twitter)', 'Status'].map((title) => el('th', { text: title })))]),
+				el('tbody', {}, rows.length > 0 ? rows : [el('tr', {}, [el('td', { colspan: '5', text: 'No account has filled the profile field yet.' })])]),
+			]),
+		]);
+	}
+
 	// ------------------------------------------------------------------ token part
 
 	const tokensBox = document.createElement('div');
@@ -353,7 +383,11 @@
 
 	async function load() {
 		try {
-			const results = await Promise.all([request(endpoints.settings), request(endpoints.tokens)]);
+			const results = await Promise.all([
+				request(endpoints.settings),
+				request(endpoints.tokens),
+				request(endpoints.identities),
+			]);
 			state.settings = results[0].settings;
 			state.deck = results[0].deck;
 
@@ -367,6 +401,7 @@
 				el('p', { text: 'Lets a Bale or Telegram bot list the Deck cards of a person and report them as done or not done.' }),
 				...(warning ? [warning] : []),
 				renderSetup(state.deck, results[0].identity),
+				renderIdentities(results[2].identities),
 				settingsBox,
 				tokensBox,
 			);

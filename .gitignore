@@ -31,3 +31,16 @@ deploy/*.tar.gz
 bot/config.php
 bot/state/
 bot/logs/
+
+# Built app packages (dist/deckbot-*.zip, dist/Runner-*.zip) - created manually or by CI,
+# reproducible from the repository, never committed.
+dist/
+
+# Operating-system junk (Windows/macOS/Linux metadata files)
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Local editor settings
+.vscode/
+.idea/

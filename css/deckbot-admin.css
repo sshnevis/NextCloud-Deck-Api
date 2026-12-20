@@ -34,6 +34,17 @@
 	font-weight: bold;
 }
 
+/* Read-only "Linked accounts" table. */
+#deckbot-admin .deckbot-avatar {
+	border-radius: 50%;
+	vertical-align: middle;
+}
+
+#deckbot-admin .deckbot-identities td .deckbot-warning {
+	display: block;
+	font-size: smaller;
+}
+
 #deckbot-admin .deckbot-secret {
 	border: 1px solid var(--color-border);
 	border-radius: var(--border-radius-large);

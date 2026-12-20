@@ -21,6 +21,7 @@ return [
 		['name' => 'admin_api#settings', 'url' => '/api/v1/admin/settings', 'verb' => 'GET'],
 		['name' => 'admin_api#updateSettings', 'url' => '/api/v1/admin/settings', 'verb' => 'PUT'],
 		['name' => 'admin_api#tokens', 'url' => '/api/v1/admin/tokens', 'verb' => 'GET'],
+		['name' => 'admin_api#identities', 'url' => '/api/v1/admin/identities', 'verb' => 'GET'],
 		['name' => 'admin_api#createToken', 'url' => '/api/v1/admin/tokens', 'verb' => 'POST'],
 		['name' => 'admin_api#revokeToken', 'url' => '/api/v1/admin/tokens/{tokenId}', 'verb' => 'DELETE',
 			'requirements' => ['tokenId' => '\d+']],

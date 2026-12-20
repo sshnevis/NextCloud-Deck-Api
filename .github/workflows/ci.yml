@@ -16,13 +16,16 @@ jobs:
         run: find appinfo lib templates -name '*.php' -print0 | xargs -0 -n 1 php -l
 
       - name: info.xml against the Nextcloud appstore schema
+        # The schema is vendored in ci/info.xsd (from apps.nextcloud.com/schema/apps/info.xsd,
+        # documented in docs/research/README.md). The old step fetched it from
+        # raw.githubusercontent.com/nextcloud/server/stable32/resources/dev/appstore-schema/info.xsd,
+        # which 404s: that file does not exist on the stable32 branch.
         run: |
           set -e
-          curl -fsSL "https://raw.githubusercontent.com/nextcloud/server/stable32/resources/dev/appstore-schema/info.xsd" -o /tmp/info.xsd
           php -r '
             $xml = new DOMDocument();
             $xml->load("appinfo/info.xml") or exit(1);
-            exit($xml->schemaValidate("/tmp/info.xsd") ? 0 : 1);
+            exit($xml->schemaValidate("ci/info.xsd") ? 0 : 1);
           '
 
       - name: composer.json is valid and complete

@@ -4,6 +4,16 @@ All notable changes to the **Deck Bot API** (`deckbot`) app are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 the app version in [`appinfo/info.xml`](appinfo/info.xml).
 
+## [0.2.1] — 2026-12-21
+
+### Added
+
+- Admin settings page: a read-only **Linked accounts** table — every account that filled the
+  "X (formerly Twitter)" profile field, with avatar, display name, email and Bale id. Values
+  the bot cannot use (not 2–15 digits, duplicated across accounts) are marked, disabled
+  accounts are flagged (`lib/Controller/AdminApiController.php::identities`,
+  `IdentityService::listLinkedProfiles`).
+
 ## [0.2.0] — 2026-12-21
 
 ### Added

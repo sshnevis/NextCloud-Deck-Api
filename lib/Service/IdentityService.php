@@ -7,6 +7,7 @@ use OCA\Deckbot\Db\Identity;
 use OCA\Deckbot\Db\IdentityMapper;
 use OCA\Deckbot\Exceptions\BotApiException;
 use OCP\Accounts\IAccountManager;
+use OCP\IURLGenerator;
 use OCP\IUser;
 use OCP\IUserManager;
 use Psr\Log\LoggerInterface;
@@ -25,6 +26,7 @@ class IdentityService {
 		private IdentityMapper $identityMapper,
 		private IAccountManager $accountManager,
 		private IUserManager $userManager,
+		private IURLGenerator $urlGenerator,
 		private LoggerInterface $logger,
 	) {
 	}
@@ -87,6 +89,46 @@ class IdentityService {
 			throw new BotApiException('user_unavailable', 'The linked account does not exist or is disabled.', 403);
 		}
 		return ['user' => $user, 'source' => $source, 'status' => $status];
+	}
+
+	/**
+	 * Every account that filled the X (formerly Twitter) profile field, for the read-only
+	 * table on the admin page. Duplicates and non-numeric values are listed too — the
+	 * administrator has to see and correct them.
+	 * @return array<int, array>
+	 */
+	public function listLinkedProfiles(): array {
+		$pairs = $this->identityMapper->findProfilePairs(self::PROFILE_PROPERTY);
+		$valueCounts = array_count_values(array_map(static fn(array $p): string => $p['value'], $pairs));
+
+		$list = [];
+		foreach ($pairs as $pair) {
+			$user = $this->userManager->get($pair['uid']);
+			if ($user === null) {
+				continue; // a leftover profile value of a deleted account
+			}
+			$value = $pair['value'];
+			$list[] = [
+				'uid' => $user->getUID(),
+				'displayName' => $user->getDisplayName(),
+				// getSystemEmail() exists only since NC 31; the app still supports NC 30
+				'email' => method_exists($user, 'getSystemEmail')
+					? ($user->getSystemEmail() ?? $user->getEMailAddress())
+					: $user->getEMailAddress(),
+				'avatarUrl' => $this->urlGenerator->linkToRouteAbsolute('core.avatar.getAvatar', [
+					'userId' => $user->getUID(),
+					'size' => 32,
+				]),
+				'externalId' => $value,
+				'enabled' => $user->isEnabled(),
+				// true exactly when the bot would accept this id (digits, 2–15 chars) and it is unique
+				'valid' => ctype_digit($value)
+					&& strlen($value) >= self::MIN_ID_LENGTH
+					&& strlen($value) <= self::MAX_ID_LENGTH
+					&& $valueCounts[$value] === 1,
+			];
+		}
+		return $list;
 	}
 
 	/**
