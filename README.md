@@ -2,11 +2,7 @@
 
 A small [Nextcloud](https://nextcloud.com) app that exposes a **token-protected JSON API** on top of the **Deck** app, so that a **Bale** (or Telegram) bot can show a person their cards and let them report **done** / **not done** — without opening Nextcloud.
 
-```text
- staff member ── Bale ──> your bot ── HTTPS + JSON ──> deckbot app ──> Deck (boards, cards)
-                                          Bearer <bot token>            │ acts as the
-                                          X-Bale-User-Id: <id>  ──────> │ matched account
-```
+![How deckbot works: a Bale message goes to your bot, the bot calls the deckbot app inside Nextcloud, and deckbot updates Deck as the staff member](docs/images/deckbot-flow.svg)
 
 | Folder | What it is |
 | --- | --- |
